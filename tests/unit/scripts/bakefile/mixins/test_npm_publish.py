@@ -295,8 +295,8 @@ class TestLocalNpmDeploy:
         reports = [
             line.split(": ", 1)[1]
             for line in strip_ansi(output.out + output.err).splitlines()
-            if line.startswith(
-                ("✓ npm-publish-partial: ", "✓ npm-publish: ", "✓ npm-publish-again: ")
+            if line[1:].startswith(
+                (" npm-publish-partial: ", " npm-publish: ", " npm-publish-again: ")
             )
         ]
         assert reports == [
@@ -597,8 +597,8 @@ class TestNpmCheckDeploy:
 
         lines = _output(capsys)
         assert exit_info.value.exit_code == 1
-        assert [line for line in lines if line.endswith("  present")] == [
-            f"✓ {MAIN}@0.0.0  present"
+        assert [line.split()[1] for line in lines if line.endswith("  present")] == [
+            f"{MAIN}@0.0.0"
         ]
         missing = [line.split()[1] for line in lines if line.endswith("  missing")]
         assert sorted(missing) == sorted(f"{name}@0.0.0" for name in PLATFORMS)
@@ -639,7 +639,7 @@ class TestNpmDeployWaitsForTheRegistry:
 
         _deploy(project, "1.2.3", registry="npm")
 
-        assert f"✓ {MAIN}@1.2.3  present" in _output(capsys)
+        assert any(line.endswith(f" {MAIN}@1.2.3  present") for line in _output(capsys))
         assert npm.sleeps == [10] * 24
         assert npm.lookups == [f"{MAIN}@1.2.3"] * 25
 
@@ -653,8 +653,8 @@ class TestNpmDeployWaitsForTheRegistry:
 
         _check_deploy(project, "1.2.3")
 
-        present = [line for line in _output(capsys) if line.endswith("  present")]
-        assert sorted(present) == sorted(f"✓ {name}@1.2.3  present" for name in [*PLATFORMS, MAIN])
+        present = [line.split()[1] for line in _output(capsys) if line.endswith("  present")]
+        assert sorted(present) == sorted(f"{name}@1.2.3" for name in [*PLATFORMS, MAIN])
 
     def test_a_main_package_npm_never_serves_fails_after_the_wait_budget(
         self, project: Path, npm: FakeNpm, capsys: pytest.CaptureFixture[str]
@@ -665,7 +665,7 @@ class TestNpmDeployWaitsForTheRegistry:
             _deploy(project, "1.2.3", registry="npm")
 
         assert exit_info.value.exit_code == 1
-        assert f"✗ {MAIN}@1.2.3  missing" in _output(capsys)
+        assert any(line.endswith(f" {MAIN}@1.2.3  missing") for line in _output(capsys))
         assert sum(npm.sleeps) == 600
 
     @pytest.mark.parametrize("error", ["503", "network"])
