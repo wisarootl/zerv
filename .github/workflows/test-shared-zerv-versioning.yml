@@ -1,0 +1,76 @@
+name: test-shared-zerv-versioning
+
+on:
+    workflow_dispatch:
+    workflow_call:
+
+# queued, not cancelled: ci cancels superseded runs at the top level and cd must never cancel a release
+concurrency:
+    group: ${{ github.workflow }}-test-shared-zerv-versioning-caller-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+defaults:
+    run:
+        shell: bash
+
+jobs:
+    # the tag and the rule both say rc.42, so the versions stay the same when a release tags this commit during the run
+    default-outputs:
+        name: default-outputs
+        uses: $/.github/workflows/shared-zerv-versioning.yml
+        with:
+            overridden_tag_version: 1.2.3-rc.42
+            schema: standard-base-prerelease
+            branch_rules: >-
+                [(pattern: "${{ github.head_ref || github.ref_name }}", pre_release_label: rc, pre_release_num: 42, post_mode: commit)]
+
+    custom-outputs:
+        name: custom-outputs
+        uses: $/.github/workflows/shared-zerv-versioning.yml
+        with:
+            overridden_tag_version: 1.2.3-rc.42
+            schema: standard-base-prerelease
+            branch_rules: >-
+                [(pattern: "${{ github.head_ref || github.ref_name }}", pre_release_label: rc, pre_release_num: 42, post_mode: commit)]
+            output_formats: '{"python": "pep440"}'
+            output_templates: '{"image": "app:{{ major }}.{{ minor }}"}'
+            custom_outputs: '{"release": "--output-prefix rel- --output-format semver"}'
+
+    verify:
+        name: verify
+        needs: [default-outputs, custom-outputs]
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: assert-versions
+              env:
+                  DEFAULT_VERSIONS: ${{ needs.default-outputs.outputs.versions }}
+                  CUSTOM_VERSIONS: ${{ needs.custom-outputs.outputs.versions }}
+              run: |
+                  assert_versions() {
+                      local label="$1" actual="$2" expected="$3"
+                      diff <(jq -S . <<< "$expected") <(jq -S . <<< "$actual") || {
+                          echo "::error::$label: got the versions marked >, expected those marked <"
+                          exit 1
+                      }
+                      echo "✓ $label"
+                  }
+
+                  assert_versions default-outputs "$DEFAULT_VERSIONS" '{
+                      "semver": "1.2.3-rc.42",
+                      "pep440": "1.2.3rc42",
+                      "docker_tag": "1.2.3-rc.42",
+                      "v_major_custom": "v1",
+                      "v_major_minor_custom": "v1.2",
+                      "v_semver": "v1.2.3-rc.42",
+                      "v_major": "v1",
+                      "v_major_minor": "v1.2"
+                  }'
+                  assert_versions custom-outputs "$CUSTOM_VERSIONS" '{
+                      "python": "1.2.3rc42",
+                      "image": "app:1.2",
+                      "release": "rel-1.2.3-rc.42"
+                  }'

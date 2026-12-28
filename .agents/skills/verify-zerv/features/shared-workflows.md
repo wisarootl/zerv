@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-Other repos call the 11 files `.github/workflows/shared-*.yml`. Nine have a test, run by `ci.yml` except the one for `pr-unlock`, which has its own trigger. "On a label" means the job locks nothing until the pull request has a `deploy-*` label.
+Other repos call the 11 files `.github/workflows/shared-*.yml`. Ten have a test workflow, run by `ci.yml` except the one for `pr-unlock`, which has its own trigger. `create-tags` has a unit test instead. "On a label" means the job locks nothing until the pull request has a `deploy-*` label.
 
 | `shared-<name>.yml`           | Test, `test-shared-<name>.yml`                                               | On a pull request                                                 | After the merge (`cd.yml`)                           |
 | ----------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------- |
@@ -15,8 +15,8 @@ Other repos call the 11 files `.github/workflows/shared-*.yml`. Nine have a test
 | `unlock`                      | `lock`, `lock-contract`, `global-lock`, `service-lock`                       | the first two when a lock file changed; the last two never unlock | the same gate; the last two always                   |
 | `aggregate-lock-results`      | `lock`, `global-lock`                                                        | `lock` when a lock file changed; `global-lock` on a label         | the same gate; `global-lock` always                  |
 | `pr-unlock`                   | `pr-unlock`, which asserts nothing                                           | when a label is removed or the pull request closes                | no                                                   |
-| `zerv-versioning`             | none                                                                         | used by `ci.yml`, output not checked                              | used by `cd.yml`                                     |
-| `create-tags`                 | none                                                                         | skipped, except on a release candidate                            | used by `cd.yml` when it releases                    |
+| `zerv-versioning`             | `zerv-versioning`                                                            | yes                                                               | yes                                                  |
+| `create-tags`                 | `tests/unit/test_shared_create_tags.py`, run by `bake test`                  | the unit test; the workflow only on a release candidate           | the same; the workflow when `cd.yml` releases        |
 
 The lock files are those in the `grep` of the `changes` job in `test-shared.yml`.
 
@@ -50,9 +50,10 @@ gh run view "$run" -R wislertt/zerv --json status,conclusion,url,jobs --jq '
 
 Pass: `success` on the line of each workflow the branch changes. `skipped` is not a pass.
 
-- `affected-projects`, `check-marker`, `pr-label-checks`, `semantic-release`: `test-shared / <test> / verify`.
+- `affected-projects`, `check-marker`, `pr-label-checks`, `semantic-release`, `zerv-versioning`: `test-shared / <test> / verify`.
 - `lock`, `unlock`, `aggregate-lock-results`: `test-shared / lock-poll / test-shared-lock` and `test-shared / lock-contract / contract`.
-- `zerv-versioning`: `zerv-versioning / zerv-versioning`, then the versions it printed, with the block below.
+- `zerv-versioning` also runs as `zerv-versioning / zerv-versioning`, for the branch's own version: read what it printed with the block below.
+- `create-tags`: no job of its own. Run `uv run pytest tests/unit/test_shared_create_tags.py`, which runs the workflow's push step against a local remote. Pass: every test passes.
 
 The versions in the job's log, which `gh run view --log` refuses to show until the whole run ends:
 
@@ -83,8 +84,8 @@ Each of these writes to GitHub: ask the user first.
 ## Not verifiable before a merge
 
 - `semantic-release`: finding a new release, since the `f5` assertions run only on `main`, and publishing one, since every test is a dry run.
-- `create-tags`: the only run on a pull request is a release candidate's, which also publishes to PyPI, npm and crates.io. Do not make one as a test.
-- `zerv-versioning`: only its `schema` input is used. `overridden_tag_version`, `branch_rules` and custom output maps are never run.
+- `create-tags`: that its token may push a tag, and that the event gives the right commit. The only run on a pull request is a release candidate's, which also publishes to PyPI, npm and crates.io. Do not make one as a test.
+- `zerv-versioning`: invalid JSON or a key used twice in the output maps must fail, and no test covers it.
 - `pr-unlock` on close: it runs when the pull request closes.
 - `check-marker`: an invalid `override` must fail, and no test covers it.
 
@@ -94,5 +95,6 @@ After the merge, read the `cd.yml` run of the merge commit with the second block
 
 - `test-shared-global-lock / assert-lock-keys` passes with no `deploy-*` label, when nothing was locked.
 - `affected-projects` checks only that `scope: affected-only` gives valid JSON, not which projects it picks.
+- `test-shared-zerv-versioning.yml` does not prove `branch_rules` when a tag sits on the commit under test (a release candidate, or a release on `main`): zerv then uses the tag and no rule.
 - `shared-zerv-versioning.yml` installs the newest published zerv that is at least 3 days old. A change to the CLI in the same branch is not exercised by it.
 - While a pull request has `deploy-d`, its locks stay held. `cd.yml` waits 30 seconds for the same locks and then fails, so remove the label before anything merges.
