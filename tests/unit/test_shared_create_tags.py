@@ -1,10 +1,15 @@
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 import yaml
+
+pytestmark = pytest.mark.skipif(
+    sys.platform == "win32", reason="the step runs on Ubuntu, and bash is WSL here"
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "shared-create-tags.yml"
