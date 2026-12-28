@@ -11,8 +11,8 @@ from bakelib import BunSpace, NodeLibSpace
 from bakelib.spaces.node import Rehearsal
 from bakelib.utils.dry_run import remove_tree
 
-from scripts.mixins.github_release import ARTIFACTS_DIR
-from scripts.mixins.wheel import extract_release_binaries
+from scripts.bakefile.mixins.github_release import ARTIFACTS_DIR
+from scripts.bakefile.mixins.wheel import extract_release_binaries
 
 JS_LCOV = "coverage/lcov.info"
 MAIN_PACKAGE = "zerv-version"

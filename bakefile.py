@@ -14,7 +14,7 @@ from bakelib import (
     ZervFlowFactory,
 )
 
-from scripts.mixins import (
+from scripts.bakefile.mixins import (
     CodegenMixin,
     CrateMixin,
     GitHubSettingsMixin,

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from scripts.mixins.npm import _normalize_lcov
+from scripts.bakefile.mixins.npm import _normalize_lcov
 
 
 def test_normalize_lcov_prefixes_paths_and_drops_shebang_line(tmp_path: Path) -> None:

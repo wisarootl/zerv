@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.mixins.crate import unexpected_crate_files
+from scripts.bakefile.mixins.crate import unexpected_crate_files
 
 _ALLOWED = """\
 .cargo_vcs_info.json

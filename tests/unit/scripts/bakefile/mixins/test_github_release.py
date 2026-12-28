@@ -8,7 +8,7 @@ import typer
 from bake import Context, context
 from bakelib import PythonSpace
 
-from scripts.mixins.github_release import GitHubReleaseSpace
+from scripts.bakefile.mixins.github_release import GitHubReleaseSpace
 
 LIST = ["gh", "release", "list", "--limit", "1000", "--json", "tagName,isDraft,isLatest"]
 CREATE = ["gh", "release", "create", "v1.2.3", "--draft", "--verify-tag"]

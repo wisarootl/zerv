@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from scripts.codegen.model import Option
+from scripts.bakefile.codegen.model import Option
 
 
 @dataclass(frozen=True)

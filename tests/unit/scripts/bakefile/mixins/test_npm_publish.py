@@ -20,8 +20,8 @@ from bakelib.spaces.lib.registry import NPM_REGISTRY
 from bakelib.spaces.node import verdaccio
 from bakelib.spaces.node.npm import PULL_REQUEST_EVENT
 
-from scripts.mixins.npm import NpmMixin
-from scripts.mixins.wheel import BUILD_TARGETS, WheelMixin
+from scripts.bakefile.mixins.npm import NpmMixin
+from scripts.bakefile.mixins.wheel import BUILD_TARGETS, WheelMixin
 
 MAIN = "zerv-version"
 # the spec's Platform packages, in the order platforms.ts lists them

@@ -2,7 +2,7 @@
 
 zerv ships one Rust core three ways: a crate on crates.io, a wheel on PyPI and a package on npm. Each gets its own top-level folder with the same inner shape: `rust/` (`Cargo.toml`, `src/`, `tests/`), `python/` (`pyproject.toml`, `src/zerv/`, `tests/`) and `nodejs/` (`package.json`, `src/`, `tests/`). The root holds only repo-wide things: a virtual Cargo workspace (`members = ["rust"]`) so `Cargo.lock` and `target/` stay shared, a non-published `pyproject.toml` that is the environment for bakefile itself and a uv workspace root for `python/`, plus docs, CI and tooling. The JS package uses bun as package manager, with no root `package.json`, and its tests run on Node because that is what users run.
 
-The repo keeps a single root `bakefile.py` whose Bakebook inherits `RustSpace`, `PythonSpace` and `BunSpace`. Each Space is pointed at its folder through bakelib's Project folders (`rust_project_dir`, `python_project_dir`, `node_project_dir`). zerv-specific commands live as mixins in `scripts/mixins/` (not `bake`, which would shadow the bake import package), so `bakefile.py` only composes them.
+The repo keeps a single root `bakefile.py` whose Bakebook inherits `RustSpace`, `PythonSpace` and `BunSpace`. Each Space is pointed at its folder through bakelib's Project folders (`rust_project_dir`, `python_project_dir`, `node_project_dir`). zerv-specific commands live as mixins in `scripts/bakefile/mixins/` (not `bake`, which would shadow the bake import package), so `bakefile.py` only composes them.
 
 ## Considered Options
 

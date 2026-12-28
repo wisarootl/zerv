@@ -26,7 +26,7 @@ dev = [
 
 [tool.deptry]
 known_first_party = ["gen_wordmark", "scripts", "zerv"]
-extend_exclude = ["bakefile.py", "python", "scripts/mixins"]
+extend_exclude = ["bakefile.py", "python", "scripts/bakefile/mixins"]
 
 [tool.deptry.package_module_name_map]
 bakefile = ["bake", "bakelib"]

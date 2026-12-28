@@ -4,7 +4,7 @@ from bake import bake_settings, command
 from bakelib import PythonSpace, RustSpace, TestStep, TestSteps
 from bakelib.spaces.node.space import IGNORE_SCRIPTS
 
-from scripts.mixins.npm import NpmMixin
+from scripts.bakefile.mixins.npm import NpmMixin
 
 ROOT_TESTS = "tests"
 

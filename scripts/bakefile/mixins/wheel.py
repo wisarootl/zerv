@@ -29,7 +29,7 @@ from bakelib.spaces.python.pypi import PyPIPublisher
 from bakelib.spaces.rust.crates import CratesPublisher
 from bakelib.utils.dry_run import remove_tree
 
-from scripts.mixins.github_release import GitHubReleaseSpace
+from scripts.bakefile.mixins.github_release import GitHubReleaseSpace
 
 DIST = "dist"
 # the build job uploads each leg's dist/ as an artifact named dist-<target>

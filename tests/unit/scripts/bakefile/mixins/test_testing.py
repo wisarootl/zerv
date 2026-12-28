@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from bake import bake_settings, context
 
-from scripts.mixins.testing import ZervTestMixin
+from scripts.bakefile.mixins.testing import ZervTestMixin
 from tests.unit.conftest import Run
 
 
