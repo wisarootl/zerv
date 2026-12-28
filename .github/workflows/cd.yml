@@ -118,6 +118,9 @@ jobs:
         name: deploy-test-pypi
         needs: [build, zerv-versioning]
         if: ${{ (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository) }}
+        # allow_fail: a failed upload shows red without failing the workflow
+        # arbitre ignore=continue-on-error
+        continue-on-error: true
         runs-on: ubuntu-26.04
         timeout-minutes: 15
         permissions:
