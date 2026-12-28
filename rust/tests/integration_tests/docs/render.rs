@@ -14,6 +14,15 @@ fn test_render_page_format_conversion_examples() {
 }
 
 #[test]
+fn test_render_page_unnamed_prerelease_examples() {
+    let output = TestCommand::run(r#"render "1.0.0-1" --output-format pep440"#);
+    assert_eq!(output, "1.0.0+1");
+
+    let output = TestCommand::run(r#"render "1.0.0-alpha.1.2" --output-format pep440"#);
+    assert_eq!(output, "1.0.0a1+2");
+}
+
+#[test]
 fn test_render_page_template_examples() {
     let output = TestCommand::run(r#"render "1.2.3" --output-template "v{{major}}.{{minor}}""#);
     assert_eq!(output, "v1.2");

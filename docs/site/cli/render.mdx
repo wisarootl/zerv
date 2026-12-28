@@ -28,6 +28,33 @@ zerv render "1.2.3a1" --output-format semver
 
 {/* Corresponding test: rust/tests/integration_tests/docs/render.rs:test_render_page_format_conversion_examples */}
 
+### Pre-release parts PEP440 cannot hold
+
+A SemVer pre-release can hold any list of parts. PEP440 has a place only for an epoch, one
+`alpha`, `beta` or `rc` with its number, a post number and a dev number. By design, zerv keeps
+every other part by moving it to the local segment, after the `+`:
+
+```bash
+# A pre-release that is only a number
+zerv render "1.0.0-1" --output-format pep440
+# 1.0.0+1
+
+# A second number after the label
+zerv render "1.0.0-alpha.1.2" --output-format pep440
+# 1.0.0a1+2
+```
+
+{/* Corresponding test: rust/tests/integration_tests/docs/render.rs:test_render_page_unnamed_prerelease_examples */}
+
+The local segment changes how a version sorts:
+
+- `1.0.0-1` comes before `1.0.0` in SemVer, but `1.0.0+1` comes **after** `1.0.0` in PEP440.
+  PEP440 tools no longer see a pre-release, so an installer can choose it over `1.0.0`.
+- `1.0.0-alpha.1.2` keeps its place: `1.0.0a1+2` comes after `1.0.0a1` and before `1.0.0a2`.
+
+PyPI also refuses versions with a local segment. When a version goes to a Python registry or its
+order matters, name the pre-release: `1.0.0-alpha.1` renders to `1.0.0a1`.
+
 ## Templates
 
 Render through a [Tera template](/concepts/formats-and-templates) for custom output:

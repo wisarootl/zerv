@@ -45,6 +45,10 @@ zerv check --format pep440 1.0.0-alpha.2.post.5.dev.3+something.complex
 
 {/* Corresponding test: rust/tests/integration_tests/version/docs/version_validation.rs:test_zerv_check_documentation_examples */}
 
+A pre-release that is only a number, such as `1.0.0-1`, becomes a local segment (`1.0.0+1`) and
+then sorts after `1.0.0`: see
+[Pre-release parts PEP440 cannot hold](/cli/render#pre-release-parts-pep440-cannot-hold).
+
 ## Docker rejects the `+` in the version
 
 SemVer build metadata uses `+`, which docker tags forbid. Render the docker-safe form
