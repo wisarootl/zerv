@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -45,6 +46,9 @@ class FakeGh:
         if cmd[2] == self.failing:
             raise typer.Exit(1)
         stdout = json.dumps(self.releases) if cmd[2] == "list" else ""
+        # gh colours even piped JSON when this variable is set
+        if {**os.environ, **(kwargs.get("env") or {})}.get("CLICOLOR_FORCE"):
+            stdout = f"\x1b[1;37m{stdout}\x1b[m"
         return subprocess.CompletedProcess(args=cmd, returncode=0, stdout=stdout, stderr="")
 
     @property
@@ -76,6 +80,24 @@ class TestDeploy:
     ) -> None:
         with context(chdir=tmp_path):
             _Bakebook().deploy(version, registry="github-release")
+
+        assert gh.executed == [
+            LIST,
+            [*UPLOAD, *artifacts, "--clobber"],
+            [*PUBLISH, "--latest=true"],
+        ]
+
+    def test_reads_the_releases_when_the_shell_forces_colour(
+        self,
+        tmp_path: Path,
+        gh: FakeGh,
+        artifacts: list[str],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("CLICOLOR_FORCE", "1")
+
+        with context(chdir=tmp_path):
+            _Bakebook().deploy("1.2.3", registry="github-release")
 
         assert gh.executed == [
             LIST,
