@@ -3,7 +3,7 @@ from typing import Annotated
 import typer
 from bake import Bakebook, command, console
 
-from scripts.codegen import GENERATED_FILES, generate
+from scripts.bakefile.codegen import GENERATED_FILES, generate
 
 
 class CodegenMixin(Bakebook):

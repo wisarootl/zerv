@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 from bake import context
 
-from scripts.codegen import PYTHON_MODULE, TS_MODULE
-from scripts.mixins.codegen import CodegenMixin
+from scripts.bakefile.codegen import PYTHON_MODULE, TS_MODULE
+from scripts.bakefile.mixins.codegen import CodegenMixin
 from tests.unit.conftest import Run
 
 

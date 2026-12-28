@@ -22,6 +22,7 @@ impl GitOperations for NativeGit {
         let output = Command::new("git")
             .args(args)
             .current_dir(test_dir.path())
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
             .output()?;
 
         if !output.status.success() {
@@ -71,5 +72,24 @@ impl GitOperations for NativeGit {
     fn create_annotated_tag(&self, test_dir: &TestDir, tag: &str, message: &str) -> io::Result<()> {
         self.execute_git(test_dir, &["tag", "-a", tag, "-m", message])?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ignores_the_users_global_git_config() {
+        let test_dir = TestDir::new().unwrap();
+        let git = NativeGit::new();
+        git.init_repo_no_commit(&test_dir).unwrap();
+
+        let config = git
+            .execute_git(&test_dir, &["config", "--show-scope", "--list"])
+            .unwrap();
+
+        assert!(config.contains("local\tuser.name=Test User"), "{config}");
+        assert!(!config.contains("global\t"), "{config}");
     }
 }

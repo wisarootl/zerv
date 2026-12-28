@@ -1,0 +1,4 @@
+- **Information access**: `.github/workflows/deploy-crates.yml` fails when crates.io answers 403: `bake deploy` exits 1 (run with a stub `cargo`, bakefile 0.0.141). The 403s in the green run 51161268170 were git pushes to the `bake-data` branch, and `cargo publish` had uploaded the crate.
+- **Automated checks**: `test-shared-zerv-versioning.yml` uses the newest published zerv that is at least 3 days old, so a release can break it with no change in the branch.
+- **Navigation**: nothing says that zerv ignores `branch_rules` when a tag sits on the commit, so a fixed version in a workflow test must be one that the tag and the rule both give.
+- **Read**: `docs/agents/debrief.md`

@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from scripts.codegen.overrides import OPTION_NAMES, VALUE_TYPE_NAMES
+from scripts.bakefile.codegen.overrides import OPTION_NAMES, VALUE_TYPE_NAMES
 
 ValueType = Literal["boolean", "integer", "string"]
 FlagKind = Literal["switch", "value", "optional_value", "repeated"]

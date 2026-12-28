@@ -109,6 +109,12 @@ jobs:
         name: pr-label-checks
         uses: $/.github/workflows/test-shared-pr-label-checks.yml
 
+    zerv-versioning:
+        permissions:
+            contents: read
+        name: zerv-versioning
+        uses: $/.github/workflows/test-shared-zerv-versioning.yml
+
     # Poll/wait harness for shared-lock.yml. Chain reaches only 3 levels
     # (ci/cd -> this -> test-shared-lock -> shared-lock), so it fits here -
     # unlike the global/service-lock harnesses, whose chains already reach 4.

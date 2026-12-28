@@ -4,7 +4,7 @@ from bake import bake_settings, command
 from bakelib import PythonSpace, RustSpace, TestStep, TestSteps
 from bakelib.spaces.node.space import IGNORE_SCRIPTS
 
-from scripts.mixins.npm import NpmMixin
+from scripts.bakefile.mixins.npm import NpmMixin
 
 ROOT_TESTS = "tests"
 
@@ -23,6 +23,10 @@ class ZervTestMixin(RustSpace, PythonSpace, NpmMixin):
             "RUST_LOG": "cargo_tarpaulin=off",
         }
 
+    def _rust_unit_tests(self) -> None:
+        env = {**self._rust_test_env(), "ZERV_TEST_NATIVE_GIT": "true", "ZERV_TEST_DOCKER": "false"}
+        self.ctx.run("cargo test --lib -p zerv", env=env)
+
     def _tarpaulin(self) -> None:
         # its own target dir: an instrumented target/debug/zerv would reach the venv and npm tests
         self.ctx.run(
@@ -40,7 +44,6 @@ class ZervTestMixin(RustSpace, PythonSpace, NpmMixin):
             "--exclude-files 'rust/src/test_utils/git/native.rs' "
             "-- --quiet",
             env=self._rust_test_env(),
-            shell=True,
         )
         self.ctx.run("cargo test --doc -p zerv")
 
@@ -57,8 +60,6 @@ class ZervTestMixin(RustSpace, PythonSpace, NpmMixin):
     def _get_test_steps(self, **options: object) -> TestSteps:
         durations = options.get("durations")
         steps = super()._get_test_steps(**options).remove("pytest-unit", "test-script")
-        # plain `bake test` stays the full suite the docs and the milestone check rely on
-        steps.set_default_tier("integration")
         return steps.add(
             {
                 "maturin-develop": TestStep(
@@ -75,6 +76,13 @@ class ZervTestMixin(RustSpace, PythonSpace, NpmMixin):
                     self._bun_install_for_tests,
                     at="prepare",
                     help="Install the npm package's dependencies",
+                ),
+                "rust-unit": TestStep(
+                    self._rust_unit_tests,
+                    at="test",
+                    tier="unit",
+                    fold=False,
+                    help="Run the crate's unit tests with native Git, without Docker or coverage",
                 ),
                 "rust-crate": TestStep(
                     self._tarpaulin,

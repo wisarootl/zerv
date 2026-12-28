@@ -20,8 +20,8 @@ from bakelib.spaces.lib.registry import NPM_REGISTRY
 from bakelib.spaces.node import verdaccio
 from bakelib.spaces.node.npm import PULL_REQUEST_EVENT
 
-from scripts.mixins.npm import NpmMixin
-from scripts.mixins.wheel import BUILD_TARGETS, WheelMixin
+from scripts.bakefile.mixins.npm import NpmMixin
+from scripts.bakefile.mixins.wheel import BUILD_TARGETS, WheelMixin
 
 MAIN = "zerv-version"
 # the spec's Platform packages, in the order platforms.ts lists them
@@ -259,6 +259,11 @@ def _output(capsys: pytest.CaptureFixture[str]) -> list[str]:
     return strip_ansi(captured.out + captured.err).splitlines()
 
 
+def _dry_run_publishes(capsys: pytest.CaptureFixture[str]) -> list[tuple[str, str]]:
+    commands = [line.split() for line in _output(capsys) if line.startswith("  npm publish ")]
+    return [(Path(args[2]).name, args[args.index("--tag") + 1]) for args in commands]
+
+
 class TestLocalNpmDeploy:
     def test_publishes_every_platform_package_before_the_main_package(
         self, project: Path, npm: FakeNpm
@@ -290,7 +295,9 @@ class TestLocalNpmDeploy:
         reports = [
             line.split(": ", 1)[1]
             for line in strip_ansi(output.out + output.err).splitlines()
-            if line.startswith(("npm-publish-partial: ", "npm-publish: ", "npm-publish-again: "))
+            if line[1:].startswith(
+                (" npm-publish-partial: ", " npm-publish: ", " npm-publish-again: ")
+            )
         ]
         assert reports == [
             "3 uploaded, 0 skipped",
@@ -351,9 +358,9 @@ class TestLocalNpmDeploy:
     ) -> None:
         _deploy(project, "1.2.3-rc.1", dry_run=True)
 
-        publishes = [line for line in _output(capsys) if line.startswith("Would publish ")]
+        publishes = _dry_run_publishes(capsys)
         assert len(publishes) == 9
-        assert publishes[8] == f"Would publish {MAIN}@1.2.3-rc.1 under pre-release"
+        assert publishes[8] == (f"{MAIN}-1.2.3-rc.1.tgz", "pre-release")
         assert not [
             cmd for cmd in npm.commands if cmd[0] == "docker" or cmd[:2] == ["npm", "publish"]
         ]
@@ -426,12 +433,12 @@ class TestNpmDeploy:
     ) -> None:
         _deploy(project, "1.2.3-rc.1", registry="npm", dry_run=True)
 
-        publishes = [line for line in _output(capsys) if line.startswith("Would publish ")]
-        assert sorted(line.split()[2] for line in publishes[:8]) == sorted(
-            f"{name}@1.2.3-rc.1" for name in PLATFORMS
+        publishes = _dry_run_publishes(capsys)
+        assert sorted(tarball for tarball, _ in publishes[:8]) == sorted(
+            f"{name.removeprefix('@').replace('/', '-')}-1.2.3-rc.1.tgz" for name in PLATFORMS
         )
-        assert publishes[8].split()[2] == f"{MAIN}@1.2.3-rc.1"
-        assert all(line.endswith(" under pre-release") for line in publishes)
+        assert publishes[8][0] == f"{MAIN}-1.2.3-rc.1.tgz"
+        assert {tag for _, tag in publishes} == {"pre-release"}
         assert npm.uploads == []
         assert not [cmd for cmd in npm.commands if cmd[:2] == ["npm", "publish"]]
 
@@ -459,9 +466,7 @@ class TestNpmDeploy:
         assert npm.hidden_at_main_publish == []
         assert npm.uploaded[-1] == f"{MAIN}@1.2.3-rc.1"
         assert npm.sleeps == [10, 10]
-        assert any(
-            line.startswith("Waiting for 8 packages at 1.2.3-rc.1") for line in _output(capsys)
-        )
+        assert any("Waiting for 8 packages at 1.2.3-rc.1" in line for line in _output(capsys))
 
     @pytest.mark.usefixtures("in_github_actions")
     def test_each_retry_asks_only_for_the_platform_packages_still_missing(
@@ -504,7 +509,7 @@ class TestNpmDeploy:
         assert spec in npm.attempts
         assert spec not in npm.uploaded
         assert len(npm.uploads) == 8
-        assert f"Skipped {spec}: already on npm" in _output(capsys)
+        assert f"- Skipped {spec}: already on npm" in _output(capsys)
 
     @pytest.mark.usefixtures("in_github_actions")
     def test_looks_versions_up_past_the_npm_cache(self, project: Path, npm: FakeNpm) -> None:
@@ -578,11 +583,11 @@ class TestNpmCheckDeploy:
 
         _check_deploy(project, "1.2.3")
 
-        present = [line for line in _output(capsys) if line.startswith("Present ")]
+        present = [line for line in _output(capsys) if line.endswith("  present")]
         assert len(present) == 9
         assert npm.sleeps == []
 
-    def test_reports_the_missing_packages_and_fails_at_the_first_look(
+    def test_reports_the_missing_packages_after_the_wait_budget(
         self, project: Path, npm: FakeNpm, capsys: pytest.CaptureFixture[str]
     ) -> None:
         npm.registry[f"{MAIN}@0.0.0"] = "0.0.0"
@@ -592,17 +597,19 @@ class TestNpmCheckDeploy:
 
         lines = _output(capsys)
         assert exit_info.value.exit_code == 1
-        assert [line for line in lines if line.startswith("Present ")] == [f"Present {MAIN}@0.0.0"]
-        missing = [line.split()[1] for line in lines if line.startswith("Missing ")]
+        assert [line.split()[1] for line in lines if line.endswith("  present")] == [
+            f"{MAIN}@0.0.0"
+        ]
+        missing = [line.split()[1] for line in lines if line.endswith("  missing")]
         assert sorted(missing) == sorted(f"{name}@0.0.0" for name in PLATFORMS)
-        assert npm.sleeps == []
+        assert npm.sleeps == [15] * 12
 
     @pytest.mark.parametrize("error", ["503", "network"])
-    def test_a_failed_lookup_is_reported_and_fails(
+    def test_a_lasting_outage_is_reported_and_fails(
         self, project: Path, npm: FakeNpm, capsys: pytest.CaptureFixture[str], error: str
     ) -> None:
         npm.registry.update({f"{name}@1.2.3": "1.2.3" for name in [*PLATFORMS, MAIN]})
-        npm.outage[f"{MAIN}@1.2.3"] = 1
+        npm.outage[f"{MAIN}@1.2.3"] = 10_000
         npm.outage_error = error
 
         with pytest.raises(typer.Exit) as exit_info:
@@ -610,9 +617,9 @@ class TestNpmCheckDeploy:
 
         lines = _output(capsys)
         assert exit_info.value.exit_code == 1
-        assert len([line for line in lines if line.startswith("Present ")]) == 8
-        assert [line.split()[2] for line in lines if line.startswith("Lookup failed ")] == [
-            f"{MAIN}@1.2.3:"
+        assert len([line for line in lines if line.endswith("  present")]) == 8
+        assert [line.split()[1] for line in lines if line.endswith("  lookup failed")] == [
+            f"{MAIN}@1.2.3"
         ]
 
     def test_checks_the_semver_version_npm_publishes(self, project: Path, npm: FakeNpm) -> None:
@@ -632,7 +639,7 @@ class TestNpmDeployWaitsForTheRegistry:
 
         _deploy(project, "1.2.3", registry="npm")
 
-        assert f"Present {MAIN}@1.2.3" in _output(capsys)
+        assert any(line.endswith(f" {MAIN}@1.2.3  present") for line in _output(capsys))
         assert npm.sleeps == [10] * 24
         assert npm.lookups == [f"{MAIN}@1.2.3"] * 25
 
@@ -646,8 +653,8 @@ class TestNpmDeployWaitsForTheRegistry:
 
         _check_deploy(project, "1.2.3")
 
-        present = [line for line in _output(capsys) if line.startswith("Present ")]
-        assert sorted(present) == sorted(f"Present {name}@1.2.3" for name in [*PLATFORMS, MAIN])
+        present = [line.split()[1] for line in _output(capsys) if line.endswith("  present")]
+        assert sorted(present) == sorted(f"{name}@1.2.3" for name in [*PLATFORMS, MAIN])
 
     def test_a_main_package_npm_never_serves_fails_after_the_wait_budget(
         self, project: Path, npm: FakeNpm, capsys: pytest.CaptureFixture[str]
@@ -658,7 +665,7 @@ class TestNpmDeployWaitsForTheRegistry:
             _deploy(project, "1.2.3", registry="npm")
 
         assert exit_info.value.exit_code == 1
-        assert f"Missing {MAIN}@1.2.3" in _output(capsys)
+        assert any(line.endswith(f" {MAIN}@1.2.3  missing") for line in _output(capsys))
         assert sum(npm.sleeps) == 600
 
     @pytest.mark.parametrize("error", ["503", "network"])
@@ -682,7 +689,7 @@ class TestNpmDeployWaitsForTheRegistry:
         with pytest.raises(typer.Exit) as exit_info:
             _deploy(project, "1.2.3", registry="npm")
 
-        failed = [line for line in _output(capsys) if line.startswith("Lookup failed ")]
+        failed = [line for line in _output(capsys) if line.endswith("  lookup failed")]
         assert exit_info.value.exit_code == 1
-        assert [line.split()[2] for line in failed] == [f"{MAIN}@1.2.3:"]
+        assert [line.split()[1] for line in failed] == [f"{MAIN}@1.2.3"]
         assert npm.sleeps == [10] * 60

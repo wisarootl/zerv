@@ -1,0 +1,3 @@
+- **Automated checks**: in `scripts/install.sh`, a bash-only test such as `[[ -d ... ]]` inside an `if` does not stop a plain `sh`: the unknown command counts as false and the install goes on with exit 0. `tests/unit/scripts/test_install.py` catches it only by checking that a good install prints nothing to stderr. No linter checks the script for bash-only syntax.
+- **Stale steering**: `.tracker/state/retro/install-sh-has-no-test.md` is out of date now that `tests/unit/scripts/test_install.py` exists.
+- **Read**: `docs/agents/debrief.md`, `docs/agents/pstack/comment-sicko.md`

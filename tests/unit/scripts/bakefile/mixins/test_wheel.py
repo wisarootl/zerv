@@ -12,7 +12,7 @@ import typer
 from bake import Context, context
 from bakelib import BunSpace
 
-from scripts.mixins.wheel import BUILD_TARGETS, WheelMixin
+from scripts.bakefile.mixins.wheel import BUILD_TARGETS, WheelMixin
 from tests.unit.conftest import Run
 
 _MANIFESTS = {

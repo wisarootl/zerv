@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from bake import context
 
-from scripts.mixins.root_lint import ROOT_PYTHON_PATHS, RootPythonLintMixin
+from scripts.bakefile.mixins.root_lint import ROOT_PYTHON_PATHS, RootPythonLintMixin
 from tests.unit.conftest import Run
 
 

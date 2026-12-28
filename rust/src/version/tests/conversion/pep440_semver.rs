@@ -71,6 +71,9 @@ mod tests {
     #[case("1.2.3-epoch.5.alpha.2", "5!1.2.3a2")]
     #[case("1.2.3-epoch.3.beta.1", "3!1.2.3b1")]
     #[case("1.2.3-epoch.2.rc.4", "2!1.2.3rc4")]
+    // Pre-release parts PEP 440 has no place for
+    #[case("1.0.0-1", "1.0.0+1")]
+    #[case("1.0.0-alpha.1.2", "1.0.0a1+2")]
     // Multiple pre-release handling
     #[case("1.2.3-alpha.1.beta.2", "1.2.3a1+beta.2")]
     #[case("1.2.3-beta.3.alpha.1", "1.2.3b3+alpha.1")]

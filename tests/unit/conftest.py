@@ -5,8 +5,6 @@ from typing import Any
 
 import pytest
 from bake import Context
-from bakelib.refreshable_cache import SecretUtilsKeyringCacheRegistry
-from bakelib.refreshable_cache.cache import MemoryCache
 
 
 @dataclass(frozen=True)
@@ -44,4 +42,4 @@ def fake_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.Monk
 @pytest.fixture(autouse=True)
 def no_keyring(monkeypatch: pytest.MonkeyPatch) -> None:
     # publish caches its token in the system keyring, which a fake HOME does not redirect
-    monkeypatch.setattr(SecretUtilsKeyringCacheRegistry, "_backends", [MemoryCache])
+    monkeypatch.setenv("PYTHON_KEYRING_BACKEND", "keyring.backends.null.Keyring")

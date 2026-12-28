@@ -56,7 +56,7 @@ cd "$RUN/src"
 cargo test --doc -p zerv
 ```
 
-Pass: exit 0. The `rust-crate` step of `bake test` runs the same command.
+Pass: exit 0. The `rust-crate` step of `bake test -s` runs the same command.
 
 ## Gotchas
 

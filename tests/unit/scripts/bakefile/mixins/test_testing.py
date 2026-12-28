@@ -1,9 +1,9 @@
 from pathlib import Path
 
 import pytest
-from bake import bake_settings, context
+from bake import Context, bake_settings, context
 
-from scripts.mixins.testing import ZervTestMixin
+from scripts.bakefile.mixins.testing import ZervTestMixin
 from tests.unit.conftest import Run
 
 
@@ -19,11 +19,35 @@ class TestTestSteps:
             steps = _Bakebook()._get_test_steps()
 
         assert {name: step.tier for name, step in steps.items() if step.at == "test"} == {
+            "rust-unit": "unit",
             "rust-crate": "integration",
             "python-package": "unit",
             "bakefile-scripts": "unit",
             "npm-package": "unit",
         }
+
+    def test_plain_run_is_quick(self, tmp_path: Path, runs: list[Run]) -> None:
+        with context(chdir=tmp_path, dry_run=True):
+            _Bakebook().test()
+
+        commands = [run.cmd for run in runs]
+        assert "cargo test --lib -p zerv" in commands
+        assert not any("tarpaulin" in command for command in commands)
+
+    def test_quick_rust_tests_need_no_docker(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        envs: list[dict[str, str]] = []
+        monkeypatch.setattr(
+            Context, "run", lambda _self, _cmd, **kwargs: envs.append(kwargs["env"])
+        )
+
+        with context(chdir=tmp_path, dry_run=True):
+            _Bakebook().test(no_tiers=True, include=["rust-unit"])
+
+        assert [(env["ZERV_TEST_DOCKER"], env["ZERV_TEST_NATIVE_GIT"]) for env in envs] == [
+            ("false", "true")
+        ]
 
     @pytest.mark.parametrize(
         ("ci", "install"),

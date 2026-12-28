@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Unpack
 
 import typer
-from bake import Step, SteppedOptions, Steps, console
+from bake import PLAIN_OUTPUT_ENV, Step, SteppedOptions, Steps, console
 from bakelib import DIST_DOWNLOAD_DIRS, BaseLibSpace, RegistryJob, TokenPermission
 from bakelib._params import CheckDeployVersionOption, RegistryOption
 
@@ -107,7 +107,9 @@ class GitHubReleaseSpace(BaseLibSpace):
         run = partial(self.ctx.run, dry_run=True if dry_run else None)
         fields = "tagName,isDraft,isLatest"
         listed = run(
-            ["gh", "release", "list", "--limit", "1000", "--json", fields], capture_output=True
+            ["gh", "release", "list", "--limit", "1000", "--json", fields],
+            capture_output=True,
+            env=PLAIN_OUTPUT_ENV,
         )
         releases = json.loads(listed.stdout or "[]")
         release = next((release for release in releases if release["tagName"] == tag), None)

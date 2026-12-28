@@ -24,13 +24,14 @@ mise does not supply:
 
 - git, to clone the repo.
 - A C compiler, before `mise install`: cargo-built tools such as `cargo-sort` fail without one.
-- Docker, for the Docker tests in `bake test`. To run without it, see [Running without Docker](../testing/overview.md#running-without-docker).
+- Docker, for the Docker tests in `bake test --tier integration`. To run without it, see [Running without Docker](../testing/overview.md#running-without-docker).
 - `libatomic1` on a minimal Linux such as a bare Debian image: the node that mise installs needs it. Install it with the system's package manager.
 
 ## Testing
 
 ```bash
-bake test       # Full test suite: Docker Git + Docker tests enabled (full coverage)
+bake test       # Quick tests: Rust unit tests with native Git, Python, npm and bakefile tests
+bake test --tier integration  # The crate's whole suite with Docker Git, Docker tests and coverage
 ```
 
 **Coverage Analysis**: See @docs/reference/workflows/coverage.md for detailed coverage workflow
