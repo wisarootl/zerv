@@ -31,11 +31,12 @@ while [ $# -gt 0 ]; do
     case "$1" in
         https://*) echo "$1" >>"$FAKES/downloads" ;;
         -o) shift; output=$1 ;;
+        -f*) refuses_errors=1 ;;
     esac
     shift
 done
 cat "$FAKES/binary" >"$output"
-exit "$(cat "$FAKES/download-exit")"
+[ -z "$refuses_errors" ] || exit "$(cat "$FAKES/download-exit")"
 """
 
 
@@ -115,6 +116,18 @@ def test_a_failed_download_keeps_the_installed_binary(installer: Installer) -> N
     assert result.returncode == 1
     assert "Failed to download zerv-aarch64-apple-darwin 0.9.0" in result.stderr
     assert "try v0.9.0" in result.stderr
+    assert installer.zerv.read_bytes() == OLD
+    assert installer.installed == ["zerv"]
+
+
+def test_an_error_page_keeps_the_installed_binary(installer: Installer) -> None:
+    installer.zerv.write_bytes(OLD)
+    installer.fake("binary", "<html><body>Bad gateway</body></html>\n")
+
+    result = installer.run()
+
+    assert result.returncode == 1
+    assert "not a valid binary" in result.stderr
     assert installer.zerv.read_bytes() == OLD
     assert installer.installed == ["zerv"]
 

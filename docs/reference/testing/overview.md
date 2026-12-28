@@ -25,7 +25,7 @@ cargo test --test integration integration_tests::help_flags::test_main_help_cont
 
 ## Running without Docker
 
-`bake test` needs no Docker: its Rust unit tests use the host's `git`, and `NativeGit` ignores your global Git config. For the crate's whole suite, set both variables, for `cargo test` or `bake test --tier integration`:
+`bake test` needs no Docker: its Rust unit tests use the host's `git`, and `NativeGit` ignores your global Git config. Docker-gated unit tests return early there and count as passed, so CI's Linux job can still find a failure in them. For the crate's whole suite, set both variables, for `cargo test` or `bake test --tier integration`:
 
 ```bash
 ZERV_TEST_DOCKER=false ZERV_TEST_NATIVE_GIT=true bake test --tier integration

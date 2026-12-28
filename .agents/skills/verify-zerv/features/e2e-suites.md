@@ -6,7 +6,7 @@
 
 ## How to get to it (user POV)
 
-A maintainer runs `bake test`, which tests the checkout's own build. These recipes put the installed binary in its place.
+A maintainer runs `bake test -s`, which tests the checkout's own build. These recipes put the installed binary in its place.
 
 ## Driving it with the test runners
 
