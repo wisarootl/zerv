@@ -35,7 +35,7 @@ Work is tracked as markdown files under `.tracker/`, committed to git. Read `doc
 - Test the npm package: `bake test --no-tiers --include cargo-build --include bun-install --include npm-package`, then `bake smoke-js`. bun owns `nodejs/bun.lock`, and `bake lint` fails on an npm lockfile there.
 - Regenerate `python/src/zerv/_generated.py` and `nodejs/src/generated.ts` from `zerv describe-args` with `bake codegen`; CI runs it with `--check`.
 - Add a CLI flag: follow "Add a flag" in `docs/reference/architecture/cli.md`.
-- `bake test` runs the full suite with Docker Git and Docker tests, and writes `coverage/` (lcov, HTML, cobertura). To analyse it: `docs/reference/workflows/coverage.md`.
+- `bake test` runs the quick tests only, without Docker. CI runs every test. `bake test --tier integration` runs the crate's whole suite with Docker and writes `coverage/` (lcov, HTML, cobertura). To analyse it: `docs/reference/workflows/coverage.md`.
 - Fresh-clone setup, what mise cannot supply and more commands: `docs/reference/workflows/commands.md`.
 - Test without Docker: "Running without Docker" in `docs/reference/testing/overview.md`.
 - Title a pull request as a [Conventional Commit](https://www.conventionalcommits.org/), `type(scope): subject` with the scope optional: CI checks the title, which becomes the commit on `main`.

@@ -5,12 +5,12 @@
 ### Generate Coverage Report
 
 ```bash
-bake test       # Generates coverage reports in coverage/ directory
+bake test --tier integration  # Generates coverage reports in coverage/ directory
 ```
 
 This command:
 
-- Runs all tests with `cargo-tarpaulin`
+- Runs all the crate's tests with `cargo-tarpaulin`
 - Generates reports in multiple formats:
     - `coverage/lcov.info` - LCOV format (programmatic analysis)
     - `coverage/index.html` - HTML report (visual inspection)
