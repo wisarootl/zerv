@@ -7,7 +7,7 @@ classifiers = ["Private :: Do Not Upload"]
 
 [dependency-groups]
 dev = [
-  "bakefile==0.0.141", # Skip lib extras to avoid circular dependency (lib includes zerv-version)
+  "bakefile==0.0.150", # Skip lib extras to avoid circular dependency (lib includes zerv-version)
   "deptry>=0.24.0",
   "fonttools>=4.5.0",
   "keyring>=25.7.0", # bakefile[lib]

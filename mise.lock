@@ -282,10 +282,10 @@ specifiers = ["latest"]
 repository = "github.com/oxc-project/oxc"
 
 [[tools."pipx:bakefile"]]
-version = "0.0.141"
+version = "0.0.150"
 backend = "pipx:bakefile"
 specifiers = ["latest"]
-uv = { path = ".mise/locks/pipx-bakefile/0.0.141", digest = "sha256:0006df95679f9f6d479e1526e08a8758ede467b25b109a8554d50b738fa68c75" }
+uv = { path = ".mise/locks/pipx-bakefile/0.0.150", digest = "sha256:bf37b47aac323fbc8f899136bae3a3bdc01e46bfc62a256e17b74085c4b604cc" }
 
 [[tools."pipx:pre-commit"]]
 version = "4.7.0"
