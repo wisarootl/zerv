@@ -1,3 +1,0 @@
-- **Coding standards**: a docs example asserted through `--source stdin` can differ from real git (distance on a tagged commit, `--clean`, `--tag-version` prerelease), and a `{hex:4}` pattern in `rust/tests/integration_tests/flow/docs/io.rs` let `App-...-a1b2` stand where the value is `8d72`; `docs/reference/documentation-maintenance.md` does not say to use a git repo.
-- **Stale steering**: `docs/reference/documentation-maintenance.md` asks for output matched exactly, but `docs/site/concepts/formats-and-templates.mdx` and `docs/site/cli/flow.mdx` use illustrative commit hashes and timestamps.
-- **Read**: docs/reference/documentation-maintenance.md, CODING_STANDARDS.md, docs/agents/debrief.md

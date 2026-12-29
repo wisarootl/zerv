@@ -1,3 +1,0 @@
-- **Stale steering**: the Mermaid diagrams under "Workflow examples" in `docs/site/concepts/flow.mdx` are hand-written beside their scenario tests in `rust/tests/integration_tests/flow/scenarios/`, so nothing fails when their version numbers drift.
-- **Automated checks**: nothing checks that a preset name written in `docs/site/troubleshooting/unknown-schema.mdx` or in CLI prose exists; `standard-semver` and `pep440` stood there until `test_troubleshooting_unknown_schema_fix_presets`.
-- **Read**: `docs/reference/documentation-maintenance.md`, `docs/agents/debrief.md`

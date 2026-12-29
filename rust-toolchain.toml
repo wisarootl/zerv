@@ -1,4 +1,4 @@
 [toolchain]
-# full patch version, the toolchain name mise installs: tarpaulin on Windows drops RUSTUP_TOOLCHAIN and reads this
+# full patch version (tarpaulin on Windows reads this, not RUSTUP_TOOLCHAIN); after a change run `mise lock rust`
 channel = "1.101.0"
 components = ["rustfmt", "clippy"]

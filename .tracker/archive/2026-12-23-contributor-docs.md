@@ -1,3 +1,0 @@
-- **Navigation**: editing the `<repo>` region of `CONTRIBUTING.md` rewrites `bake.lock`; commit both, or the `lint` hook fails the commit.
-- **Stale steering**: the `setup-dev` text in `README.md` and `docs/reference/workflows/commands.md` describes the bakefile release after the `bakefile==0.0.136` pin in `pyproject.toml`; it holds once that pin moves.
-- **Read**: `docs/reference/documentation-maintenance.md`, `docs/reference/workflows/commands.md`, `docs/reference/testing/overview.md`, `docs/reference/architecture/cli.md`

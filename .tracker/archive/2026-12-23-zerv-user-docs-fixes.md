@@ -1,2 +1,0 @@
-- **Navigation**: docs tests built on `TestScenario` (`rust/tests/integration_tests/flow/docs/test_utils.rs`) pick the schema before `flow` runs and leave tagged commits without a distance, so their expected output can differ from real git; several examples in `docs/site/cli/flow.mdx` and `docs/site/concepts/formats-and-templates.mdx` still do.
-- **Read**: `docs/reference/documentation-maintenance.md`, `docs/reference/testing/integration-tests.md`, `CODING_STANDARDS.md`, `docs/agents/debrief.md`

@@ -1,4 +1,0 @@
-- **Automated checks**: a bakefile bump and its `bake mc sync` need one commit, since `managed-content-drift` in the `bake lint` hook fails on the pins alone. From 0.0.141b6.post46, `pending-migrations` also fails while `.mise.toml` lists `aqua:rust-lang/rustup`.
-- **Repeated work**: a bakefile bump was done by hand again: the pins in `pyproject.toml` and `.mise.toml`, `uv lock`, `uv sync`, `mise lock pipx:bakefile`, `bake mc sync`. For a release just published, `uv lock` needed `--refresh-package bakefile`, and `mise lock` needed `MISE_MINIMUM_RELEASE_AGE=0`.
-- **Navigation**: nothing says that `rust-toolchain.toml` now picks the Rust that mise installs, through `idiomatic_version_file_enable_tools` in `.mise.toml`.
-- **Read**: `CONTRIBUTING.md`, `docs/agents/debrief.md`, `docs/reference/workflows/commands.md`, `docs/reference/documentation-maintenance.md`

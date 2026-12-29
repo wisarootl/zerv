@@ -1,4 +1,0 @@
-- **Navigation**: the `repo` block of `.releaserc.mjs` sits after `plugins`, yet it can set a plugin's option: semantic-release passes root options to every plugin.
-- **Navigation**: `tests/unit/scripts/mixins/test_wheel.py` also checks the `gh release` calls of `scripts/mixins/github_release.py`, so run both test files after changing the upload.
-- **Navigation**: `_determine_new_version` defaults to PEP440 in the root bakebook (`PythonSpace` overrides it) but to SemVer in a test bakebook on `BaseLibSpace` alone, so `scripts/mixins/github_release.py` names its tag through `_deploy_version`.
-- **Read**: `CODING_STANDARDS.md`, `CONTRIBUTING.md`, `docs/agents/debrief.md`, `docs/reference/workflows/cicd.md`

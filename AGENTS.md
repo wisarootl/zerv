@@ -21,8 +21,7 @@ Zerv is a dynamic versioning CLI in Rust that generates a version for any commit
 
 ## Rules
 
-- During work, run only the related test: `cargo +nightly test --lib <name>` or `cargo +nightly test --test integration -- <filter>`.
-- Run `bake -c lint test` once per milestone, captured as `bake -c lint test > /tmp/zerv_bake.log 2>&1; echo "EXIT=$?"`, and grep that log instead of running it again.
+- During work, run only the related test: `cargo test --lib <name>` or `cargo test --test integration -- <filter>`.
 - Use GitHub Issues on `wislertt/zerv` only when the maintainer asks for one.
 
 ## Agent skills

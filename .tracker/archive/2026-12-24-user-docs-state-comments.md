@@ -1,2 +1,0 @@
-- **Automated checks**: nothing compares a repo state comment in a `README.md` or `docs/site/` example block with the repo its `Corresponding test` builds, so `docs/site/cli/version.mdx` and `docs/site/cli/flow.mdx` could leave out the dirty state or the tag.
-- **Read**: CODING_STANDARDS.md, docs/agents/debrief.md

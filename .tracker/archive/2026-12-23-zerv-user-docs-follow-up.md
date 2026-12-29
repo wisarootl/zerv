@@ -1,3 +1,0 @@
-- **Automated checks**: a `--source stdin` docs test in `rust/tests/integration_tests/flow/docs/` keeps the schema picked from its input, so the `release/*` examples in `docs/site/cli/flow.mdx` passed without the `.dev.<time>` that real git gives.
-- **Stale steering**: the "Workflow examples" diagrams in `docs/site/concepts/flow.mdx` assume git's default fast-forward merge, as `merge_branch` in `rust/src/test_utils/git/mod.rs` does.
-- **Read**: `docs/reference/documentation-maintenance.md`, `docs/agents/debrief.md`, `docs/agents/steering.md`
