@@ -106,7 +106,7 @@ mise trust            # .mise.toml has settings, so mise asks for trust
 mise install          # Rust, bake and the other tools listed in .mise.toml
 bake setup-dev        # Dependencies and pre-commit hooks
 
-bake test             # Quick tests, without Docker
+bake test             # Quick tests, without Docker or the crate's integration and doc tests
 bake test -s          # Every test, with coverage, needs Docker running
 bake test --plan      # The test steps and their tiers
 bake lint             # Formatting and the fast checks

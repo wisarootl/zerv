@@ -30,10 +30,12 @@ mise does not supply:
 ## Testing
 
 ```bash
-bake test       # Quick tests: Rust unit tests with native Git, Python, npm and bakefile tests
-bake test --tier unit  # Every test: the crate's whole suite with Docker and coverage, Python, npm and bakefile tests
+bake test       # Quick tests
+bake test --tier unit  # Every test
 bake test --no-tiers --include rust-crate  # The crate's whole suite only
 ```
+
+What the quick run skips: [CONTRIBUTING.md](/CONTRIBUTING.md#more-to-read).
 
 **Coverage Analysis**: See @docs/reference/workflows/coverage.md for detailed coverage workflow
 
