@@ -16,7 +16,7 @@ Call it from any workflow in your repository (for a complete file with triggers,
 ```yaml
 jobs:
     versioning:
-        uses: wislertt/zerv/.github/workflows/shared-zerv-versioning.yml@v1.0.2
+        uses: wislertt/zerv/.github/workflows/shared-zerv-versioning.yml@v1
         with:
             schema: standard
 
@@ -146,7 +146,7 @@ steps:
 Reference the workflow by a release tag rather than `main` so CI updates are deliberate:
 
 ```yaml
-uses: wislertt/zerv/.github/workflows/shared-zerv-versioning.yml@v1.0.2
+uses: wislertt/zerv/.github/workflows/shared-zerv-versioning.yml@v1
 ```
 
 The tag pins the workflow only, not the zerv binary: the workflow still installs the newest

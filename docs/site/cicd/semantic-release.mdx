@@ -53,12 +53,12 @@ jobs:
             contents: write
             issues: write
             pull-requests: write
-        uses: wislertt/zerv/.github/workflows/shared-semantic-release.yml@v1.0.2
+        uses: wislertt/zerv/.github/workflows/shared-semantic-release.yml@v1
 
     zerv-versioning:
         needs: semantic-release
         if: ${{ !failure() && !cancelled() }}
-        uses: wislertt/zerv/.github/workflows/shared-zerv-versioning.yml@v1.0.2
+        uses: wislertt/zerv/.github/workflows/shared-zerv-versioning.yml@v1
         with:
             overridden_tag_version: ${{ needs.semantic-release.outputs.new_release_version }}
 
