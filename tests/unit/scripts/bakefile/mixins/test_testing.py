@@ -50,6 +50,27 @@ class TestTestSteps:
             assert [cmd.split(" --")[0] for cmd in crate] == ["cargo tarpaulin", "cargo test"]
             assert Run("cargo test --doc -p zerv", None) in runs
 
+    @pytest.mark.parametrize(
+        ("options", "quick"),
+        [
+            ({}, True),
+            ({"tier": ["unit"]}, False),
+            ({"slow": 1}, False),
+            ({"all_tiers": True}, False),
+            ({"no_tiers": True, "include": ["python-package"]}, False),
+        ],
+        ids=["plain", "tier-unit", "slow", "all-tiers", "ci"],
+    )
+    def test_the_python_package_leaves_out_slow_tests_only_in_a_plain_run(
+        self, tmp_path: Path, runs: list[Run], options: dict[str, Any], quick: bool
+    ) -> None:
+        with context(chdir=tmp_path, dry_run=True):
+            _Bakebook().test(**options)
+
+        (cmd,) = [run.cmd for run in runs if "pytest" in run.cmd and run.cwd == "python"]
+        assert ('-m "not slow"' in cmd) is quick
+        assert ("--cov" in cmd) is not quick
+
     @pytest.mark.parametrize("options", [{}, {"tier": ["unit"]}], ids=["quick", "full"])
     def test_the_other_suites_run_in_quick_and_in_full(
         self, tmp_path: Path, runs: list[Run], options: dict[str, Any]

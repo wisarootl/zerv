@@ -48,3 +48,6 @@ include = [
   { path = "src/zerv/**/*.py", format = ["wheel"] },
   { path = "src/zerv/py.typed", format = ["wheel"] }
 ]
+
+[tool.pytest.ini_options]
+markers = ["slow: left out of the quick run"]
