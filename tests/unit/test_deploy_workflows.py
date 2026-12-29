@@ -114,6 +114,13 @@ class TestPypiDeployJob:
             assert job["if"] == f"${{{{ {OWN_REPO} }}}}"
 
 
+@pytest.mark.parametrize("workflow", ["ci", "cd"])
+def test_only_a_failed_test_pypi_upload_leaves_the_run_green(workflow: str) -> None:
+    allowed = {name for name, job in _jobs(workflow).items() if job.get("continue-on-error")}
+
+    assert allowed == {"deploy-test-pypi"}
+
+
 SEMVER = "${{ fromJson(needs.zerv-versioning.outputs.versions).semver }}"
 
 

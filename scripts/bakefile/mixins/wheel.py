@@ -188,14 +188,15 @@ class WheelMixin(RustLibSpace, PythonLibSpace, GitHubReleaseSpace):
 
     def _get_deploy_jobs(self) -> list[DeployJob]:
         return [
-            DeployJob("cd", "test-pypi"),
+            # TestPyPI is not reliable enough to fail a run
+            DeployJob("cd", "test-pypi", allow_fail=True),
             DeployJob("cd", "pypi"),
             DeployJob("cd", "github-release"),
             # cargo-binstall fetches the release binaries of the crate's version
             DeployJob("cd", "crates", after=("github-release",)),
             DeployJob("cd", "local-npm"),
             DeployJob("cd", "npm"),
-            DeployJob("ci", "test-pypi", when="pre-release-label"),
+            DeployJob("ci", "test-pypi", allow_fail=True, when="pre-release-label"),
             # real registries keep every version, so only a tagged release candidate publishes
             DeployJob("ci", "pypi", when="release-candidate"),
             # ci.yml defines the crates jobs: a release candidate uploads, others dry-run
