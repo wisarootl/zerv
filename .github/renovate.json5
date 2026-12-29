@@ -2,6 +2,7 @@
 {
     extends: ["config:recommended"],
     $schema: "https://docs.renovatebot.com/renovate-schema.json",
+    minimumReleaseAge: "1 day",
     packageRules: [
         {
             // @types/node tracks the oldest supported Node (engines.node), raised by hand

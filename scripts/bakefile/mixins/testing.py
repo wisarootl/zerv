@@ -1,7 +1,7 @@
 from dataclasses import replace
 
-from bake import bake_settings, command
-from bakelib import PythonSpace, RustSpace, TestStep, TestSteps
+from bake import StepFunction, bake_settings, command
+from bakelib import PythonSpace, QuickTestSpace, RustSpace, TestStep, TestSteps
 from bakelib.spaces.node.space import IGNORE_SCRIPTS
 
 from scripts.bakefile.mixins.npm import NpmMixin
@@ -9,7 +9,7 @@ from scripts.bakefile.mixins.npm import NpmMixin
 ROOT_TESTS = "tests"
 
 
-class ZervTestMixin(RustSpace, PythonSpace, NpmMixin):
+class ZervTestMixin(RustSpace, PythonSpace, NpmMixin, QuickTestSpace):
     zerv_test_native_git: bool = False
     zerv_test_docker: bool = True
     zerv_force_rust_log_off: bool = False
@@ -23,7 +23,7 @@ class ZervTestMixin(RustSpace, PythonSpace, NpmMixin):
             "RUST_LOG": "cargo_tarpaulin=off",
         }
 
-    def _rust_unit_tests(self) -> None:
+    def _rust_quick_tests(self) -> None:
         env = {**self._rust_test_env(), "ZERV_TEST_NATIVE_GIT": "true", "ZERV_TEST_DOCKER": "false"}
         self.ctx.run("cargo test --lib -p zerv", env=env)
 
@@ -42,7 +42,7 @@ class ZervTestMixin(RustSpace, PythonSpace, NpmMixin):
             "--exclude-files 'rust/src/main.rs' "
             "--exclude-files '**/tests/**' "
             "--exclude-files 'rust/src/test_utils/git/native.rs' "
-            "-- --quiet",
+            "-- --quiet --include-ignored",
             env=self._rust_test_env(),
         )
         self.ctx.run("cargo test --doc -p zerv")
@@ -77,19 +77,12 @@ class ZervTestMixin(RustSpace, PythonSpace, NpmMixin):
                     at="prepare",
                     help="Install the npm package's dependencies",
                 ),
-                "rust-unit": TestStep(
-                    self._rust_unit_tests,
-                    at="test",
-                    tier="unit",
-                    fold=False,
-                    help="Run the crate's unit tests with native Git, without Docker or coverage",
-                ),
                 "rust-crate": TestStep(
                     self._tarpaulin,
                     at="test",
-                    tier="integration",
                     fold=False,
-                    help="Run the crate's unit and Docker-backed integration tests with coverage",
+                    help="Run the crate's tests: all with Docker and coverage, "
+                    "or in quick only the unit tests with native Git",
                 ),
                 "python-package": replace(
                     self._pytest_step("tests", tier="unit", durations=durations, parallel=True),
@@ -109,6 +102,9 @@ class ZervTestMixin(RustSpace, PythonSpace, NpmMixin):
                 ),
             }
         )
+
+    def _get_quick_tests(self, **options: object) -> dict[str, StepFunction]:
+        return {**super()._get_quick_tests(**options), "rust-crate": self._rust_quick_tests}
 
     @command()
     def open_coverage(self):

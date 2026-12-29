@@ -445,7 +445,6 @@ mod vcs_overrides_combined {
     use super::*;
 
     #[rstest]
-    #[ignore]
     fn test_tag_version_and_distance(clean_fixture: ZervFixture) {
         let zerv_ron = clean_fixture
             .with_schema_preset(ZervSchemaPreset::StandardBasePrereleasePostDevContext)
