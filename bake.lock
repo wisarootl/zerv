@@ -88,10 +88,10 @@ hash = "sha256:5c58478e10a3ad2043265fc82e6100f1d0d2f1a179206983e90bfc7fd5c7f546"
 
 [managed-content."AGENTS.md"]
 template = "bakelib.factories:agents.md"
-hash = "sha256:d67a8fb5968747bb3bbb99f3b6fbd245d69c601de377c4c6db11ede48056fced"
+hash = "sha256:1686c0fe3a4ff4e336e81e6dd4d8e2ada7f94b64664a234afcbccdad1222d1c2"
 editable.intro = "Zerv is a dynamic versioning CLI in Rust that generates a version for any commit from git (SemVer, PEP440, CalVer), shipped as a crate, a Python wheel and an npm package. The crate lives in `rust/`, but the root `Cargo.toml` is a virtual workspace, so run cargo and `bake` from the root. The npm package in `nodejs/` installs and runs its scripts with bun, and its tests run on Node.\n"
 editable.pointers = "- Read `docs/reference/architecture/pipeline.md`, `docs/reference/architecture/modules.md` and `docs/reference/architecture/cli.md` before changing the pipeline, the module layout or the CLI.\n- Read `docs/reference/standards/code-style.md`, `docs/reference/standards/error-handling.md`, `docs/reference/standards/logging.md` and `docs/reference/standards/constants.md` before writing or reviewing Rust code.\n- Read `docs/reference/testing/overview.md`, `docs/reference/testing/unit-tests.md` and `docs/reference/testing/integration-tests.md` before writing or changing a test, or checking behaviour by hand.\n- Read `docs/reference/documentation-maintenance.md` before adding or changing a code example in `README.md` or the docs.\n"
-editable.rules = "- During work, run only the related test: `cargo +nightly test --lib <name>` or `cargo +nightly test --test integration -- <filter>`.\n- Run `bake -c lint test` once per milestone, captured as `bake -c lint test > /tmp/zerv_bake.log 2>&1; echo \"EXIT=$?\"`, and grep that log instead of running it again.\n- Use GitHub Issues on `wislertt/zerv` only when the maintainer asks for one.\n"
+editable.rules = "- During work, run only the related test: `cargo test --lib <name>` or `cargo test --test integration -- <filter>`.\n- Use GitHub Issues on `wislertt/zerv` only when the maintainer asks for one.\n"
 
 [managed-content."CODING_STANDARDS.md"]
 template = "bakelib.factories:coding-standards.md"
