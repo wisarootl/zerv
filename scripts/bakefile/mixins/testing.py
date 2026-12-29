@@ -1,5 +1,4 @@
 from dataclasses import replace
-from functools import partial
 from typing import Any
 
 from bake import StepFunction, bake_settings, command
@@ -87,7 +86,7 @@ class ZervTestMixin(RustSpace, PythonSpace, NpmMixin, QuickTestSpace):
                     "or in quick only the unit tests with native Git",
                 ),
                 "python-package": replace(
-                    self._pytest_step("tests", tier="unit", durations=durations, parallel=True),
+                    self._python_package_step(durations=durations),
                     help="Run the zerv-version Python package tests in python/tests, "
                     "or in quick only those not marked slow",
                 ),
@@ -106,18 +105,17 @@ class ZervTestMixin(RustSpace, PythonSpace, NpmMixin, QuickTestSpace):
             }
         )
 
+    def _python_package_step(self, **test_options: Any) -> TestStep:
+        return self._pytest_step("tests", tier="unit", parallel=True, **test_options)
+
     def _get_quick_tests(self, **options: Any) -> dict[str, StepFunction]:
+        python_package = self._python_package_step(
+            durations=options.get("durations"), markers="not slow", coverage_report=False
+        )
         return {
             **super()._get_quick_tests(**options),
             "rust-crate": self._rust_quick_tests,
-            "python-package": partial(
-                self._test,
-                tests_paths="tests",
-                markers="not slow",
-                coverage_report=False,
-                parallel=True,
-                durations=options.get("durations"),
-            ),
+            "python-package": python_package.run,
         }
 
     @command()
