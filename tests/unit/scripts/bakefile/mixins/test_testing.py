@@ -48,7 +48,7 @@ class TestTestSteps:
             assert crate == ["cargo test --lib -p zerv"]
         else:
             assert [cmd.split(" --")[0] for cmd in crate] == ["cargo tarpaulin", "cargo test"]
-            assert "cargo test --doc -p zerv" in crate
+            assert Run("cargo test --doc -p zerv", None) in runs
 
     @pytest.mark.parametrize("options", [{}, {"tier": ["unit"]}], ids=["quick", "full"])
     def test_the_other_suites_run_in_quick_and_in_full(
@@ -60,6 +60,7 @@ class TestTestSteps:
         commands = [run.cmd for run in runs]
         assert sum("pytest tests" in command for command in commands) == 2
         assert "cargo build" in commands
+        assert commands.count("bun run test:coverage") == 1
 
     def test_quick_rust_tests_need_no_docker(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -108,12 +109,6 @@ class TestTestSteps:
             _Bakebook().test(no_tiers=True, include=["maturin-develop"])
 
         assert runs == [Run("uv run --no-sync maturin develop", "python")]
-
-    def test_the_rust_suite_runs_the_doc_examples(self, tmp_path: Path, runs: list[Run]) -> None:
-        with context(chdir=tmp_path, dry_run=True):
-            _Bakebook().test(no_tiers=True, include=["rust-crate"])
-
-        assert Run("cargo test --doc -p zerv", None) in runs
 
     def test_the_full_rust_suite_runs_the_ignored_tests_too(
         self, tmp_path: Path, runs: list[Run]
