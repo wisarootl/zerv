@@ -18,7 +18,7 @@ GitHub never overwrites a cache key, so a cache that must save on every run ends
 - **A pull request from a fork**: nothing is published or tagged, and no coverage goes to Codecov. The jobs that need this repo's write access or identity are skipped.
 - **A push to `main` that cuts a release**: every channel. `deploy-crates` waits for `deploy-github-release`, so a failure there leaves crates.io a version behind.
 
-A failed TestPyPI upload shows red but leaves the run green, since TestPyPI is not reliable. A failed upload to any other registry fails the run.
+When any step of the `deploy-test-pypi` job fails, the job shows red but the run stays green, since TestPyPI is not reliable. A failed deploy to any other registry fails the run.
 
 ## The GitHub release starts as a draft
 
