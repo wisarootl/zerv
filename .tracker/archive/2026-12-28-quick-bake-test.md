@@ -1,3 +1,0 @@
-- **Automated checks**: a Renovate pull request for Rust changes only `channel` in `rust-toolchain.toml`. `mise.lock` keeps the old Rust, so every CI job that runs `mise install --locked` fails with `rust@<version> is not in the lockfile`. `mise lock rust` after the edit fixes it.
-- **Repeated work**: `bake test -s` and `-a` run the crate's unit tests twice: once in `rust-unit`, once in `rust-crate`, which measures coverage of the whole crate (`scripts/bakefile/mixins/testing.py`).
-- **Read**: `docs/agents/debrief.md`, `docs/reference/documentation-maintenance.md`, `docs/reference/testing/overview.md`, `docs/reference/workflows/coverage.md`

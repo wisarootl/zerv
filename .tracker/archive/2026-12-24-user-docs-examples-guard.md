@@ -1,3 +1,0 @@
-- **Automated checks**: `rust/tests/integration_tests/docs/examples_guard.rs` checks a docs branch number only when its line carries `<branch>.<distance>.<hash>`; bare numbers in `docs/site/library/rust.mdx` and the mermaid diagrams of `docs/site/concepts/flow.mdx` stay unchecked.
-- **Coding standards**: `docs/site/cicd/semantic-release.mdx` and `docs/site/concepts/flow.mdx` showed branch numbers of other branches (`42954`, `12345`) with no test asserting the literal value; `{regex:\d+}` in `rust/tests/integration_tests/docs/concepts_flow.rs` let it pass.
-- **Read**: CODING_STANDARDS.md, docs/agents/debrief.md, docs/reference/documentation-maintenance.md

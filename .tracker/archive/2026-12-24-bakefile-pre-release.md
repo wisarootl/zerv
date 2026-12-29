@@ -1,3 +1,0 @@
-- **Repeated work**: a bakefile bump was done by hand: the `bakefile==` pin in `pyproject.toml`, `uv lock`, `uv sync`, the `pipx:bakefile` entry in `.mise.toml`, `mise lock pipx:bakefile`, `bake mc sync`, then the label and doc checks.
-- **Navigation**: nothing says that `.mise.toml` holds an exact `pipx:bakefile` version while zerv is on a bakefile pre-release (`latest` resolves to the last full release), and goes back to `latest` with the next full one.
-- **Read**: `docs/agents/debrief.md`, `docs/reference/workflows/commands.md`, `docs/reference/workflows/cicd.md`

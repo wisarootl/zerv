@@ -1,3 +1,0 @@
-- **Stale steering**: `docs/reference/documentation-maintenance.md` says every code example has a test, but the workflow YAML and `.releaserc.json` examples in `docs/site/cicd/` have none and no rule says how to test one.
-- **Automated checks**: nothing checks the `shared-*.yml@vX.Y.Z` pins in `docs/site/cicd/` against the latest release, so they go stale.
-- **Read**: `docs/reference/documentation-maintenance.md`, `docs/agents/debrief.md`

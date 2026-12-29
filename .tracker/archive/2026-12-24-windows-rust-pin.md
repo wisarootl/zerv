@@ -1,3 +1,0 @@
-- **Automated checks**: `channel` in `rust-toolchain.toml` must be a full version such as `1.100.1`. mise installs the toolchain under that name and sets `RUSTUP_TOOLCHAIN` to it, but `cargo tarpaulin` on Windows drops that variable and falls back to the file. With `1.100`, two cargo calls it runs at once both installed the missing `1.100` toolchain, and rustup failed with `detected conflict: 'bin\cargo-clippy.exe'`. No local check catches a two-part version.
-- **Navigation**: nothing says that a changed `rust-toolchain.toml` also needs `mise lock rust`, which records the pin in `mise.lock`.
-- **Read**: `docs/agents/debrief.md`
