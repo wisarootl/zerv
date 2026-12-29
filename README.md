@@ -107,7 +107,7 @@ mise install          # Rust, bake and the other tools listed in .mise.toml
 bake setup-dev        # Dependencies and pre-commit hooks
 
 bake test             # Quick tests, without Docker
-bake test -s          # Adds the Rust integration tests and coverage, needs Docker running
+bake test -s          # Every test, with coverage, needs Docker running
 bake test --plan      # The test steps and their tiers
 bake lint             # Formatting and the fast checks
 bake lint --all-tiers # Adds clippy and the link checks, run before a pull request
