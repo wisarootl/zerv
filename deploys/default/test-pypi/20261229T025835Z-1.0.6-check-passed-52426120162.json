@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "repo": "wislertt/zerv",
+  "unit": "default",
+  "env": "test-pypi",
+  "version": "1.0.6",
+  "sha": "8369f18fbe0b3f06882c70b1fb8511c9272c4ecf",
+  "ref": "refs/heads/main",
+  "event_name": "push",
+  "from_pull_request": false,
+  "kind": "check-passed",
+  "time": "2026-12-29T02:58:35Z",
+  "run_id": "52426120162",
+  "run_attempt": "1",
+  "run_url": "https://github.com/wislertt/zerv/actions/runs/52426120162",
+  "production": false,
+  "range_start": null,
+  "fixes": [],
+  "changes": [],
+  "lead_time_source": "none",
+  "source": "github-actions",
+  "dirty": false,
+  "checks": [
+    "registry-has-version"
+  ],
+  "failed_checks": []
+}
