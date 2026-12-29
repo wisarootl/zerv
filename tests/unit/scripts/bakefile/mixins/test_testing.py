@@ -114,3 +114,12 @@ class TestTestSteps:
             _Bakebook().test(no_tiers=True, include=["rust-crate"])
 
         assert Run("cargo test --doc -p zerv", None) in runs
+
+    def test_the_full_rust_suite_runs_the_ignored_tests_too(
+        self, tmp_path: Path, runs: list[Run]
+    ) -> None:
+        with context(chdir=tmp_path, dry_run=True):
+            _Bakebook().test(no_tiers=True, include=["rust-crate"])
+
+        [tarpaulin] = [run.cmd for run in runs if run.cmd.startswith("cargo tarpaulin")]
+        assert "--include-ignored" in tarpaulin.split(" -- ")[1].split()

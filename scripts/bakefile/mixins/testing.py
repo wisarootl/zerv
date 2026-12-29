@@ -42,7 +42,7 @@ class ZervTestMixin(RustSpace, PythonSpace, NpmMixin, QuickTestSpace):
             "--exclude-files 'rust/src/main.rs' "
             "--exclude-files '**/tests/**' "
             "--exclude-files 'rust/src/test_utils/git/native.rs' "
-            "-- --quiet",
+            "-- --quiet --include-ignored",
             env=self._rust_test_env(),
         )
         self.ctx.run("cargo test --doc -p zerv")
