@@ -44,8 +44,8 @@ hash = "sha256:df9c059aecf7d944d88fe0c8692d66636bf01579aad8168cb4376345895ef7a6"
 
 [managed-content.".github/workflows/security.yml"]
 template = "bakelib.spaces.github_actions:security.yml"
-hash = "sha256:7177e4892f3344ba4bb94473f8c81ac37dca3f3d535791b98936feb8e3c8d0ed"
-editable.jobs = "    cargo-audit:\n        name: cargo-audit\n        runs-on: ubuntu-latest\n        timeout-minutes: 10\n        steps:\n            - name: checkout-repository\n              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n\n            - name: setup-mise\n              uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2\n\n            - name: run-cargo-audit\n              shell: bash\n              run: |\n                  cargo audit\n"
+hash = "sha256:fbcb2322a1e8e222e15bea206f0539262499aaa37d99c5d2d0e974ea1e595d3a"
+editable.jobs = "    cargo-audit:\n        name: cargo-audit\n        runs-on: ubuntu-latest\n        timeout-minutes: 10\n        steps:\n            - name: checkout-repository\n              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n\n            - name: setup-mise\n              uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0\n\n            - name: run-cargo-audit\n              shell: bash\n              run: |\n                  cargo audit\n"
 editable.workflow_keys = "on:\n    push:\n    workflow_dispatch:\n    schedule:\n        - cron: \"0 4 * * *\" # run once a day at 4 AM\n\npermissions:\n    contents: read\n\nconcurrency:\n    group: ${{ github.workflow }}-${{ github.ref }}\n    cancel-in-progress: true\n"
 
 [managed-content.".github/workflows/semantic-pull-request.yml"]
