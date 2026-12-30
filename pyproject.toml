@@ -7,7 +7,7 @@ classifiers = ["Private :: Do Not Upload"]
 
 [dependency-groups]
 dev = [
-  "bakefile==0.0.155", # Skip lib extras to avoid circular dependency (lib includes zerv-version)
+  "bakefile==0.0.160", # Skip lib extras to avoid circular dependency (lib includes zerv-version)
   "deptry>=0.24.0",
   "fonttools>=4.5.0",
   "keyring>=25.7.0", # bakefile[lib]
@@ -20,6 +20,7 @@ dev = [
   "ruff>=0.17.6",
   "tenacity>=9.1.2", # bakefile[lib]
   "toml-sort>=0.24.3",
+  "tomlkit>=0.15.1", # bakefile[lib]
   "ty>=1.2.0",
   "zerv-version"
 ]
