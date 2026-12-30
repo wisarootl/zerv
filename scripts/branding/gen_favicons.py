@@ -1,7 +1,8 @@
 """Generate favicons + standalone mark PNGs from the generated mark
 (.cache/zerv-mark.svg, written by gen_mark.py; run it first).
 
-favicon = dark rounded square + pale-gold mark (reads at 16px).
+favicon = dark rounded square + pale-gold mark, drawn thicker the smaller the
+icon is, so its thin strokes still read at 16px.
 Run: plain python3 + rsvg-convert + magick. No font dependency.
 """
 
@@ -12,8 +13,9 @@ from pathlib import Path
 CACHE = Path(".cache")
 
 DARK = "#12212A"
-SIZES = (16, 32, 48)
-ICO_SOURCES = ("favicon-16.png", "favicon-32.png", "favicon-48.png")
+GOLD = "#FBBF24"
+LONG_STROKE_WIDTH = 40
+EXTRA_THICKNESS = {16: 0.90, 24: 0.45, 32: 0.25, 48: 0.10}
 APPLE_TOUCH = 180
 MARK_PNGS = (256, 512)
 
@@ -35,8 +37,17 @@ def mark_path():
     return vb, vw, vh, inner
 
 
-def square_svg(mark_scale):
+def thicken(vb, inner, extra):
+    x, y, w, h = map(float, vb.split())
+    grow = LONG_STROKE_WIDTH * extra
+    outlined = f'<g stroke="{GOLD}" stroke-width="{grow:g}" stroke-linejoin="round">\n{inner}\n</g>'
+    return f"{x - grow / 2:g} {y - grow / 2:g} {w + grow:g} {h + grow:g}", outlined
+
+
+def square_svg(mark_scale, extra=0.0):
     vb, vw, vh, inner = mark_path()
+    if extra:
+        vb, inner = thicken(vb, inner, extra)
     w = vw * mark_scale
     h = vh * mark_scale
     x = (CANVAS - w) / 2
@@ -77,12 +88,12 @@ def rsvg(svg, out, width):
 
 def main():
     CACHE.mkdir(exist_ok=True)
-    sq = square_svg(MARK_SCALE)
-    for s in SIZES:
-        rsvg(sq, CACHE / f"favicon-{s}.png", s)
+    icons = {s: CACHE / f"favicon-{s}.png" for s in EXTRA_THICKNESS}
+    for s, extra in EXTRA_THICKNESS.items():
+        rsvg(square_svg(MARK_SCALE, extra), icons[s], s)
     rsvg(square_svg(APPLE_SCALE), CACHE / "apple-touch-icon.png", APPLE_TOUCH)
     subprocess.run(
-        ["magick", *[str(CACHE / n) for n in ICO_SOURCES], str(CACHE / "favicon.ico")],
+        ["magick", *map(str, icons.values()), str(CACHE / "favicon.ico")],
         check=True,
     )
     print(f"wrote {CACHE / 'favicon.ico'}")
