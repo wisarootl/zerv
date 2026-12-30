@@ -35,7 +35,7 @@ One accent family + warm neutrals. No second hue.
 - Gold = brand + interactive. Neutrals = words and surfaces
 - Gold on `paper` is ~1.7:1 — fine for the mark (large shape), never for text. Text stays `ink`/`ink-dark`
 - Surfaces are tinted near-neutrals, never pure `#000000`/`#FFFFFF`
-- Mark renders in `gold` unchanged on any surface, no variants
+- Mark renders in `gold` unchanged on any surface, no variants. Only the favicons draw it thicker (see Design constants)
 
 ## Typography
 
@@ -64,10 +64,11 @@ Card stays tool-rival-free; metadata carries the semantic-release keyword as par
 ## Design constants
 
 - Lockup: mark ink height = 1.65 × text ink height, gap = 0.22 × mark height, mark optically centered on x-height midline (ratio picked on cropped seed, screen v29)
-- Favicon: 512 grid, dark `#12212A` rounded square (rx 115), ink-tight mark scaled 0.85 centered (fills canvas, picked screen v32) — reads at 16px
+- Favicon: 512 grid, dark `#12212A` rounded square (rx 115), ink-tight mark scaled 0.85 centered (fills canvas, picked screen v32)
+- Favicon thickness: the mark's outline with extra gold around every stroke, more as the icon shrinks, as a share of the long stroke's width: 16px +90%, 24px +45%, 32px +25%, 48px +10%. Without it the thin strokes break up into specks at 16px. The mark itself, the apple-touch icon and every larger size stay as drawn (picked 2026-12-30)
 - Apple-touch: same square, mark scaled 0.85 (rx 115 ≈ iOS corner mask, no extra headroom needed)
 - OG card: lockup 640w, tagline one line fit to 960w, gap 56 (tagline size picked screen v33)
-- Raster legibility (vision-checked): square favicon crisp at 16px; raw mark honest at 32px+, murky at 16px — never ship raw mark as favicon
+- Raster legibility (vision-checked): square favicon reads at 16px only with its extra thickness; raw mark honest at 32px+, murky at 16px — never ship raw mark as favicon
 
 ## Asset usage
 

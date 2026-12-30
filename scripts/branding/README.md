@@ -6,13 +6,13 @@ The mark is generated: [`gen_mark.py`](./gen_mark.py) is a parametric edge model
 
 ## Files
 
-| File              | Produces                                                                                                  |
-| ----------------- | --------------------------------------------------------------------------------------------------------- |
-| `gen_mark.py`     | `zerv-mark.svg` (parametric mark; stdlib only)                                                            |
-| `gen_wordmark.py` | `zerv-wordmark.svg`, `zerv-wordmark-dark.svg`                                                             |
-| `gen_lockup.py`   | `zerv-lockup.svg`, `zerv-lockup-dark.svg` (reads the seed mark)                                           |
-| `gen_favicons.py` | `favicon.ico` + `favicon-{16,32,48}.png`, `apple-touch-icon.png` (dark square), `zerv-mark-{256,512}.png` |
-| `gen_og.py`       | `og-card-light.png`, `og-card-dark.png` (1200×630, brand surfaces + lockup + Sora tagline)                |
+| File              | Produces                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| `gen_mark.py`     | `zerv-mark.svg` (parametric mark; stdlib only)                                                               |
+| `gen_wordmark.py` | `zerv-wordmark.svg`, `zerv-wordmark-dark.svg`                                                                |
+| `gen_lockup.py`   | `zerv-lockup.svg`, `zerv-lockup-dark.svg` (reads the seed mark)                                              |
+| `gen_favicons.py` | `favicon.ico` + `favicon-{16,24,32,48}.png`, `apple-touch-icon.png` (dark square), `zerv-mark-{256,512}.png` |
+| `gen_og.py`       | `og-card-light.png`, `og-card-dark.png` (1200×630, brand surfaces + lockup + Sora tagline)                   |
 
 ## Regenerate
 

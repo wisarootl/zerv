@@ -1,0 +1,4 @@
+- **Automated checks**: `bake update` stopped at `release-age` with "No module named 'tomlkit'": the root `pyproject.toml` lists bakefile's `lib` extras by hand, and nothing notices when bakefile adds one.
+- **Navigation**: `BRAND.md` says the favicon mark is "scaled 0.85", which is 0.85 of the mark's own 418 units on the 512 grid, so it fills 69% of the square. A preview built on 85% of the square showed it too big.
+- **In the way**: `scripts/branding/README.md` needs `rsvg-convert` and `magick` from Homebrew. A throwaway `alpine:3.22` container with `rsvg-convert` and `imagemagick` gave the committed icons pixel for pixel.
+- **Read**: `CODING_STANDARDS.md`, `docs/agents/debrief.md`
