@@ -14,8 +14,8 @@ CACHE = Path(".cache")
 
 DARK = "#12212A"
 GOLD = "#FBBF24"
-STROKE = 40  # width of the mark's long strokes, in mark units
-EXTRA_THICKNESS = {16: 0.90, 24: 0.45, 32: 0.25, 48: 0.10}  # share of STROKE, by icon size
+LONG_STROKE_WIDTH = 40
+EXTRA_THICKNESS = {16: 0.90, 24: 0.45, 32: 0.25, 48: 0.10}
 APPLE_TOUCH = 180
 MARK_PNGS = (256, 512)
 
@@ -39,7 +39,7 @@ def mark_path():
 
 def thicken(vb, inner, extra):
     x, y, w, h = map(float, vb.split())
-    grow = STROKE * extra
+    grow = LONG_STROKE_WIDTH * extra
     outlined = f'<g stroke="{GOLD}" stroke-width="{grow:g}" stroke-linejoin="round">\n{inner}\n</g>'
     return f"{x - grow / 2:g} {y - grow / 2:g} {w + grow:g} {h + grow:g}", outlined
 

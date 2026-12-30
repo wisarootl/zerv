@@ -16,7 +16,7 @@ The mark is generated: [`gen_mark.py`](./gen_mark.py) is a parametric edge model
 
 ## Regenerate
 
-Run from this directory. Python deps are pulled on the fly by `uv`; PNG rendering uses system `rsvg-convert` + `magick` (`brew install librsvg imagemagick`).
+Run from this directory. Python deps are pulled on the fly by `uv`; PNG rendering uses system `rsvg-convert` + `magick` (`brew install librsvg imagemagick`, or an `alpine:3.22` container with `rsvg-convert` and `imagemagick`, which gives the same pixels).
 
 ```bash
 cd scripts/branding
