@@ -120,7 +120,7 @@
             },
             {
                 "group": "CI/CD",
-                "pages": ["cicd/github-actions", "cicd/semantic-release"]
+                "pages": ["cicd/principles", "cicd/github-actions", "cicd/semantic-release"]
             },
             {
                 "group": "CLI Reference",
