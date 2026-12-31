@@ -50,6 +50,8 @@ target that holds one version at a time. A package registry holds every version 
 
 In a pull request, nothing deploys until you add the label for that environment. `main` deploys
 every commit, so the environments stay consistent with git.
+If your deploy needs a released version, set up semantic-release to cut a release for every commit
+type, or some commits will not deploy.
 
 For example, the label `deploy-d` deploys the pull request to `d` (shortened from a `ci.yml`):
 
