@@ -1,0 +1,129 @@
+---
+title: CI/CD principles
+sidebarTitle: Principles
+description: Which jobs belong in a zerv flow CI/CD, in which part, and when they run.
+---
+
+A zerv flow CI/CD is two workflows: `ci.yml` runs on pull requests, and `cd.yml` runs on pushes
+to `main`. This page says which jobs belong in each, and why.
+[bakefile](https://bakefile.wisl.dev) generates workflows with this layout, and
+[zerv-flow](https://github.com/wislertt/example-zerv-flow) is a working demo.
+
+## Parts of a workflow
+
+Each workflow is split into parts, so you know where to look for a job and where to add one.
+A part with no jobs can be left out.
+
+| Part                           | What belongs in it                                                                                                                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Versioning                     | Jobs that decide and record the version. In CI: the `pre-release` label check, zerv versioning and the pre-release tag. In CD: semantic-release, zerv versioning and version tags. |
+| Checks                         | Jobs that judge the code, such as tests and lint.                                                                                                                                  |
+| Deployment with environment    | Deploys to one of a limited set of long-lived environments, such as `d`, `n` and `p`.                                                                                              |
+| Deployment without environment | Deploys with no such limited target, such as publishing a package, with the build they need.                                                                                       |
+| Extra                          | A job that fits none of the parts above, such as a notification.                                                                                                                   |
+
+An expensive job in any part can be [opt-in](#opt-in-jobs). The part says what a job does, and opt-in
+says whether it runs every time.
+
+## CI and CD run the same checks
+
+Run the same checks, on the same platforms, in `ci.yml` and `cd.yml`. "The pull request already
+ran it" is no reason to drop a check from CD: a push can reach `main` without a pull request, and
+a pull request can merge before its checks finish.
+
+## CD does not wait for the checks
+
+Deploy and publish jobs in `cd.yml` do not need the check jobs. This is by design: waiting would
+slow CD too much. The checks run alongside.
+
+So a failed check on `main` does not stop the deploy, and the code may already be live or
+published. The failure still counts: report it and fix it.
+
+## Opt-in jobs
+
+An opt-in job is an expensive job, such as a test, a build or a deploy, that stays off until the
+pull request asks for it. It can be in any part. A cheap job needs no opt-in, a cheap deploy
+included: run it every time. For an expensive one, ask what `main` should do with it:
+
+| `main`                | Opt in with                        | Where it turns on                     |
+| --------------------- | ---------------------------------- | ------------------------------------- |
+| Always runs it        | A label on the pull request        | The pull request only                 |
+| Skips it unless asked | A marker in the pull request title | The pull request, and `main` after it |
+
+For example:
+
+- The label `deploy-d` turns on the deploy to `d`. It is a label because the deploy is expensive
+  and `main` always runs it, not because `d` is an environment. An expensive test that `main`
+  always runs can have a label too.
+- The marker `[e2e]` turns on an expensive test that `main` also skips unless asked.
+
+The job that reads the labels or the marker goes in the same part as the jobs it turns on.
+The `pre-release` check is in Versioning, because the pre-release tag needs it too.
+
+A marker reaches `main` because a squash merge keeps the pull request title in the commit message.
+[`shared-check-marker.yml`](https://github.com/wislertt/zerv/blob/main/.github/workflows/shared-check-marker.yml)
+reads the title on a pull request and the commit messages on a push. Keep the marker out of squash
+commit bodies: merely quoting it there turns the job on.
+
+## Deployments
+
+The difference is the target. "With environment" means one of a limited set of long-lived, shared
+environments, such as `d`, `n` and `p`. Each holds one version at a time, so a new deploy replaces
+the last one. "Without environment" means there is no such limited target: a package registry keeps
+every version you publish. A temporary environment, created for one pull request and then deleted,
+also counts as without environment, because there is nothing limited to share or lock.
+
+### With environment
+
+`main` deploys every commit, so the environments stay consistent with git. In a pull request, a
+deploy that is expensive is [opt-in](#opt-in-jobs).
+
+If your deploy needs a released version, set up semantic-release to cut a release for every commit
+type, or some commits will not deploy.
+
+For example, this job deploys to `d` when the pull request has the label `deploy-d` (shortened from a
+`ci.yml`):
+
+```yaml
+deploy-d:
+    needs: [check-deploy-env-labels]
+    if: ${{ fromJson(needs.check-deploy-env-labels.outputs.labels)['deploy-d'] != null }}
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+        env: d
+```
+
+Each environment has a lock, so that one owner deploys to it at a time:
+
+- A pull request takes the lock and keeps it after the deploy, so others do not deploy over what
+  you are testing. Removing its label or closing the pull request releases it.
+- `main` releases the lock when its deploy ends.
+- By default, a run that finds the lock held by another owner fails.
+
+zerv ships the reusable workflows for this:
+[`shared-lock.yml`](https://github.com/wislertt/zerv/blob/main/.github/workflows/shared-lock.yml)
+and
+[`shared-pr-unlock.yml`](https://github.com/wislertt/zerv/blob/main/.github/workflows/shared-pr-unlock.yml).
+
+### Without environment
+
+Publishing a package from a pull request is opt-in too: the `pre-release` label publishes a
+pre-release. From any branch it goes to a test registry, such as TestPyPI. Only from `develop`,
+`release/*` or `beta/*` does it also go to the real registry, such as PyPI, crates.io or npm. On
+`main`, the release is published when semantic-release cuts one.
+
+For example, publishing to PyPI (shortened from a `ci.yml`):
+
+```yaml
+deploy-pypi:
+    needs: [build, zerv-versioning, check-pre-release]
+    if: ${{ needs.check-pre-release.outputs.is_valid == 'true' }}
+```
+
+`is_valid` is true when the pull request has the label and its branch is one of those above.
+
+## Where to go next
+
+- [GitHub Actions](/cicd/github-actions) - the reusable versioning workflow
+- [Coexisting with semantic-release](/cicd/semantic-release) - zerv for CI builds, semantic-release for releases
+- [zerv-flow](https://github.com/wislertt/example-zerv-flow) - working demo repo: PR pre-release tags and multi-environment deploys
