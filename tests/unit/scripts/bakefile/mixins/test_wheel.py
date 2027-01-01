@@ -255,10 +255,45 @@ class TestReleaseBinaries:
 
 
 class TestCheckDeploy:
-    def test_github_release_passes_without_a_publisher(
-        self, project: Path, capsys: pytest.CaptureFixture[str]
+    ASSETS = (
+        "zerv-aarch64-apple-darwin",
+        "zerv-aarch64-pc-windows-msvc.exe",
+        "zerv-aarch64-unknown-linux-gnu",
+        "zerv-aarch64-unknown-linux-musl",
+        "zerv-x86_64-apple-darwin",
+        "zerv-x86_64-pc-windows-msvc.exe",
+        "zerv-x86_64-unknown-linux-gnu",
+        "zerv-x86_64-unknown-linux-musl",
+    )
+
+    @staticmethod
+    def _hold(monkeypatch: pytest.MonkeyPatch, assets: tuple[str, ...]) -> None:
+        release = {"isDraft": False, "assets": [{"name": name} for name in assets]}
+
+        def run(_self: Context, cmd: Any, **_: Any) -> subprocess.CompletedProcess[str]:
+            return subprocess.CompletedProcess(cmd, 0, json.dumps(release), "")
+
+        monkeypatch.setattr(Context, "run", run)
+
+    def test_github_release_passes_with_the_binary_of_every_target(
+        self, project: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        self._hold(monkeypatch, self.ASSETS)
+
         with context(chdir=project):
             _Bakebook().check_deploy("1.2.3", registry="github-release")
 
-        assert "No checks" in capsys.readouterr().out
+    @pytest.mark.parametrize("missing", ASSETS)
+    def test_github_release_names_the_binary_it_lacks(
+        self,
+        project: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        missing: str,
+    ) -> None:
+        self._hold(monkeypatch, tuple(name for name in self.ASSETS if name != missing))
+
+        with context(chdir=project), pytest.raises(typer.Exit):
+            _Bakebook().check_deploy("1.2.3", registry="github-release")
+
+        assert f"lacks {missing}." in " ".join("".join(capsys.readouterr()).split())

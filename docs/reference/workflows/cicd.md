@@ -35,7 +35,7 @@ semantic-release pushes the tag and creates the GitHub release as a draft (`draf
 - **A build or the upload fails**: the release stays a draft. Re-run the failed jobs to publish it.
 - **A draft published after a newer release**: it does not become Latest.
 - **A prerelease deployed by hand**: it never becomes Latest.
-- **A redeploy of a public release**: it replaces the files and leaves Latest alone.
+- **A redeploy of a public release**: it changes nothing, and fails when a binary is missing.
 
 ## npm dist-tags
 

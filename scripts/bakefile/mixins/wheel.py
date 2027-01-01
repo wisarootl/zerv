@@ -37,16 +37,6 @@ DIST = "dist"
 ARTIFACT_PREFIX = "dist-"
 RELEASE_BIN = Path("bin")
 SDIST_TARGET = "x86_64-unknown-linux-gnu"
-BUILD_TARGETS = [
-    BuildTarget("ubuntu-24.04", "x86_64-unknown-linux-gnu"),
-    BuildTarget("ubuntu-24.04", "aarch64-unknown-linux-gnu"),
-    BuildTarget("ubuntu-24.04", "x86_64-unknown-linux-musl"),
-    BuildTarget("ubuntu-24.04", "aarch64-unknown-linux-musl"),
-    BuildTarget("macos-latest", "aarch64-apple-darwin"),
-    BuildTarget("macos-latest", "x86_64-apple-darwin"),
-    BuildTarget("windows-latest", "x86_64-pc-windows-msvc"),
-    BuildTarget("windows-latest", "aarch64-pc-windows-msvc"),
-]
 # the start and end of each target's wheel platform tag
 WHEEL_PLATFORMS = {
     "x86_64-unknown-linux-gnu": ("manylinux", "x86_64"),
@@ -58,6 +48,15 @@ WHEEL_PLATFORMS = {
     "x86_64-pc-windows-msvc": ("win", "amd64"),
     "aarch64-pc-windows-msvc": ("win", "arm64"),
 }
+RUNNERS = {
+    "manylinux": "ubuntu-24.04",
+    "musllinux": "ubuntu-24.04",
+    "macosx": "macos-latest",
+    "win": "windows-latest",
+}
+BUILD_TARGETS = [
+    BuildTarget(RUNNERS[system], target) for target, (system, _) in WHEEL_PLATFORMS.items()
+]
 CRATES_TIMEOUT_MINUTES = 20
 
 RegistryOption = Annotated[
@@ -104,7 +103,7 @@ def _build_wheel(ctx: Context, target: str | None, project_dir: str) -> None:
     ctx.run(cmd, env=env, cwd=project_dir)
 
 
-def _read_wheel_binary(dist: Path = Path(DIST)) -> tuple[Path, str, bytes]:
+def _read_wheel_binary(dist: Path = Path(DIST)) -> tuple[Path, bytes]:
     wheels = list(dist.glob("*.whl"))
     if len(wheels) != 1:
         console.error(f"Expected exactly one wheel in {dist}/, found: {[w.name for w in wheels]}")
@@ -120,7 +119,7 @@ def _read_wheel_binary(dist: Path = Path(DIST)) -> tuple[Path, str, bytes]:
         if len(bins) != 1:
             console.error(f"Expected one bundled binary in {wheels[0].name}, found: {bins}")
             raise typer.Exit(1)
-        return wheels[0], Path(bins[0]).name, zf.read(bins[0])
+        return wheels[0], zf.read(bins[0])
 
 
 def _wheel_target(wheel: Path) -> str:
@@ -136,11 +135,15 @@ def _wheel_target(wheel: Path) -> str:
     return targets[0]
 
 
+def _asset_name(target: str) -> str:
+    return f"zerv-{target}{'.exe' if '-windows-' in target else ''}"
+
+
 def _extract_binary(dist: Path, out: Path, target: str | None = None) -> tuple[str, Path]:
-    wheel, name, binary = _read_wheel_binary(dist)
+    wheel, binary = _read_wheel_binary(dist)
     target = target or _wheel_target(wheel)
     out.mkdir(parents=True, exist_ok=True)
-    binary_path = out / f"zerv-{target}{Path(name).suffix}"
+    binary_path = out / _asset_name(target)
     binary_path.write_bytes(binary)
     binary_path.chmod(0o755)
     console.success(f"Extracted {binary_path} from {wheel.name}")
@@ -152,7 +155,7 @@ def extract_built_binary(out: Path) -> dict[str, Path]:
 
 
 def extract_release_binaries(artifacts: Path, out: Path) -> dict[str, Path]:
-    expected = {leg.target for leg in BUILD_TARGETS if leg.target}
+    expected = WHEEL_PLATFORMS.keys()
     found = {
         path.name.removeprefix(ARTIFACT_PREFIX): path
         for path in artifacts.glob(f"{ARTIFACT_PREFIX}*")
@@ -167,7 +170,7 @@ def extract_release_binaries(artifacts: Path, out: Path) -> dict[str, Path]:
 
 def _check_wheel_glibc(target: str | None) -> None:
     """maturin tags the wheel from --compatibility, not the binary's symbols; enforce the claim."""
-    wheel, _, binary = _read_wheel_binary()
+    wheel, binary = _read_wheel_binary()
 
     text = binary.decode("ascii", errors="ignore")
     versions = {
@@ -249,6 +252,9 @@ class WheelMixin(RustLibSpace, PythonLibSpace, GitHubReleaseSpace):
             )
             return []
         return list(extract_release_binaries(artifacts_dir, RELEASE_BIN).values())
+
+    def _get_release_asset_names(self) -> list[str]:
+        return [_asset_name(target) for target in WHEEL_PLATFORMS]
 
     def _get_version(self) -> str:
         return self._get_consistent_version((RustSpace, PythonSpace, BunSpace))
