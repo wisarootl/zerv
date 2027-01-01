@@ -76,7 +76,7 @@ These examples ship in `zerv --help` output.
 ## Machine-readable errors
 
 Set `ZERV_ERROR_FORMAT=json` to get errors as one JSON line on stderr instead of
-`Error: <message>`. The exit code stays non-zero. Any other value, or no value, keeps the
+`error: <message>`. The exit code stays non-zero. Any other value, or no value, keeps the
 plain output. The Python and JavaScript packages set this variable and raise `ZervError`
 with the same `kind` and `message`.
 

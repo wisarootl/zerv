@@ -74,6 +74,44 @@ class GitHubReleaseSpace(BaseLibSpace):
     def _get_release_assets(self, artifacts_dir: Path) -> list[Path]:
         return sorted(path for path in artifacts_dir.rglob("*") if path.is_file())
 
+    def _get_release_asset_names(self) -> list[str]:
+        raise NotImplementedError
+
+    def _get_check_deploy_steps(
+        self, version: str, *, registry: str | None = None, **options: object
+    ) -> Steps[Step]:
+        steps = super()._get_check_deploy_steps(version, registry=registry, **options)
+        if registry != GITHUB_RELEASE:
+            return steps
+        return steps.add(
+            {
+                "release-has-assets": Step(
+                    lambda: self._check_published(f"v{version}"),
+                    help="Check that the GitHub release is published and has every asset",
+                )
+            }
+        )
+
+    def _check_published(self, tag: str) -> None:
+        shown = self.ctx.run(
+            ["gh", "release", "view", tag, "--json", "isDraft,assets"],
+            capture_output=True,
+            env=PLAIN_OUTPUT_ENV,
+        )
+        if self.ctx.dry_run:
+            return
+        release = json.loads(shown.stdout)
+        if release["isDraft"]:
+            console.error(f"The GitHub release {tag} is still a draft.", markup=False)
+            raise typer.Exit(1)
+        held = {asset["name"] for asset in release["assets"]}
+        if missing := sorted(set(self._get_release_asset_names()) - held):
+            console.error(
+                f"The published GitHub release {tag} lacks {', '.join(missing)}.", markup=False
+            )
+            raise typer.Exit(1)
+        console.success(f"The GitHub release {tag} is published with every asset", markup=False)
+
     def _get_deploy_steps(
         self,
         *,
@@ -113,6 +151,10 @@ class GitHubReleaseSpace(BaseLibSpace):
         )
         releases = json.loads(listed.stdout or "[]")
         release = next((release for release in releases if release["tagName"] == tag), None)
+        if release is not None and not release["isDraft"]:
+            console.info(f"{tag} is already published, so its files stay as they are", markup=False)
+            self._check_published(tag)
+            return
         if release is None:
             run(
                 [
@@ -121,7 +163,6 @@ class GitHubReleaseSpace(BaseLibSpace):
                 ]
             )
         run(["gh", "release", "upload", tag, *assets, "--clobber"])
-        if release is None or release["isDraft"]:
-            current = next((release["tagName"] for release in releases if release["isLatest"]), tag)
-            latest = not _is_prerelease(tag) and _version_key(tag) >= _version_key(current)
-            run(["gh", "release", "edit", tag, "--draft=false", f"--latest={str(latest).lower()}"])
+        current = next((release["tagName"] for release in releases if release["isLatest"]), tag)
+        latest = not _is_prerelease(tag) and _version_key(tag) >= _version_key(current)
+        run(["gh", "release", "edit", tag, "--draft=false", f"--latest={str(latest).lower()}"])

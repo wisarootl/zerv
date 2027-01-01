@@ -59,5 +59,5 @@ fn render_error_matches_cli() {
     )
     .expect_err("template plus prefix must conflict");
 
-    assert_eq!(format!("Error: {err}"), cli_stderr);
+    assert_eq!(format!("error: {err}"), cli_stderr);
 }

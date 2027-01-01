@@ -160,7 +160,7 @@ fn test_empty_stdin_with_source_stdin_is_an_error(#[case] command: &str) {
     let stderr = TestCommand::run_with_stdin_expect_fail(command, String::new());
     assert_eq!(
         stderr.trim(),
-        "Error: Stdin error: Empty input provided. When using --source stdin, pipe valid Zerv RON \
+        "error: Stdin error: Empty input provided. When using --source stdin, pipe valid Zerv RON \
          format, such as the output of 'zerv version --output-format zerv'."
     );
 }

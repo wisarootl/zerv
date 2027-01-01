@@ -95,7 +95,7 @@ fn test_git_source_not_a_git_repo() {
     let stderr = output.stderr();
     assert_eq!(
         stderr.trim(),
-        "Error: VCS not found: Not in a git repository (--source git). \
+        "error: VCS not found: Not in a git repository (--source git). \
          Use --source stdin to read piped Zerv RON."
     );
 }
@@ -115,7 +115,7 @@ fn test_git_source_no_tag_version() {
 
     let stderr = output.stderr();
     assert!(
-        stderr.contains("Error: No version tags are reachable from HEAD"),
+        stderr.contains("error: No version tags are reachable from HEAD"),
         "stderr should contain expected error message. Got: {stderr}"
     );
 }

@@ -12,11 +12,10 @@ from bakelib.spaces.node import Rehearsal
 from bakelib.utils.dry_run import remove_tree
 
 from scripts.bakefile.mixins.github_release import ARTIFACTS_DIR
-from scripts.bakefile.mixins.wheel import extract_release_binaries
+from scripts.bakefile.mixins.wheel import DIST, extract_built_binary, extract_release_binaries
 
 JS_LCOV = "coverage/lcov.info"
 MAIN_PACKAGE = "zerv-version"
-# repacked on every deploy: the same artifacts pack to the same bytes
 NPM_WORK = Path("target") / "npm"
 PARTIAL_UPLOADS = 3
 
@@ -26,8 +25,8 @@ const asset = (t) => `zerv-${t.rustTarget}${t.os === "win32" ? ".exe" : ""}`
 const host = p.platformTarget(process.platform, process.arch, p.hostLibc())
 if (!host) throw new Error(`no platform package for ${process.platform}-${process.arch}`)
 console.log(JSON.stringify({
-    host: { ...host, asset: asset(host) },
-    assets: p.PLATFORM_TARGETS.map(asset),
+    ...host,
+    asset: asset(host),
 }))
 """
 
@@ -88,8 +87,7 @@ class NpmMixin(BunSpace, NodeLibSpace):
         )
         if self.ctx.dry_run:
             return
-        platforms = json.loads(listing.stdout)
-        target = platforms["host"]
+        target = json.loads(listing.stdout)
         with tempfile.TemporaryDirectory(prefix="zerv-npm-smoke-") as tmp:
             work = Path(tmp)
             binaries, main, packages, project = (
@@ -97,9 +95,6 @@ class NpmMixin(BunSpace, NodeLibSpace):
             )
             for directory in (binaries, main, project):
                 directory.mkdir()
-            # the script needs every target's asset; only the host's is real
-            for name in platforms["assets"]:
-                (binaries / name).write_bytes(b"")
             shutil.copy2(zerv_bin, binaries / target["asset"])
             shutil.copy2(package / "package.json", main / "package.json")
             shutil.copytree(package / "dist", main / "dist")
@@ -117,6 +112,8 @@ class NpmMixin(BunSpace, NodeLibSpace):
                     version,
                     "--main-package",
                     str(main),
+                    "--target",
+                    target["rustTarget"],
                 ]
             )
             host_dir = packages / target["packageName"].split("/")[-1]
@@ -179,16 +176,23 @@ class NpmMixin(BunSpace, NodeLibSpace):
 
     def _npm_publish_phases(self, version: str) -> list[list[Path]]:
         work = NPM_WORK.resolve()
+        # a build leg has its own wheel in dist/; the Rehearsal downloads every leg's
+        every_leg = Path(ARTIFACTS_DIR).is_dir()
         if self.ctx.dry_run:
             console.echo(
-                f"Would pack {MAIN_PACKAGE} and its Platform packages at {version} into "
-                f"{NPM_WORK.as_posix()}/ from the binaries in {ARTIFACTS_DIR}/",
+                f"Would pack {MAIN_PACKAGE} and the Platform packages of the wheels in "
+                f"{ARTIFACTS_DIR if every_leg else DIST}/ at {version} into "
+                f"{NPM_WORK.as_posix()}/",
                 highlight=False,
             )
             return []
         remove_tree(work, dry_run=False)
-        binaries = work / "bin"
-        extract_release_binaries(Path(ARTIFACTS_DIR), binaries)
+        bins = work / "bin"
+        binaries = (
+            extract_release_binaries(Path(ARTIFACTS_DIR), bins)
+            if every_leg
+            else extract_built_binary(bins)
+        )
         package = Path(self.node_project_dir).resolve()
         self._node_run("bun run build")
         main = work / "main"
@@ -201,13 +205,14 @@ class NpmMixin(BunSpace, NodeLibSpace):
                 "node",
                 (package / "scripts" / "platform-packages.ts").as_posix(),
                 "--binaries",
-                binaries.as_posix(),
+                bins.as_posix(),
                 "--out",
                 packages.as_posix(),
                 "--version",
                 version,
                 "--main-package",
                 main.as_posix(),
+                *(arg for target in binaries for arg in ("--target", target)),
             ]
         )
         platforms = sorted(path for path in packages.iterdir() if path.is_dir())
@@ -218,15 +223,9 @@ class NpmMixin(BunSpace, NodeLibSpace):
 
     def _npm_pack(self, out: Path, directories: list[Path]) -> list[Path]:
         out.mkdir(parents=True, exist_ok=True)
+        # through the shell: on Windows npm is a script, which only a shell starts
         result = self.ctx.run(
-            [
-                "npm",
-                "pack",
-                "--json",
-                "--pack-destination",
-                out.as_posix(),
-                *(directory.as_posix() for directory in directories),
-            ],
+            f"npm pack --json --pack-destination {_sh(out)} {' '.join(map(_sh, directories))}",
             capture_output=True,
             stream=False,
         )

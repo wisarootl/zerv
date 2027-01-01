@@ -21,7 +21,7 @@ fn assert_rejected_like_cli(result: Result<String, ZervError>, cli_args: &str) {
     };
     let first_line = cli_stderr.lines().next().unwrap_or_default();
     assert!(
-        format!("Error: {err}") == cli_stderr || message.starts_with(first_line),
+        format!("error: {err}") == cli_stderr || message.starts_with(first_line),
         "library error {err} must match CLI stderr {cli_stderr:?}"
     );
 }

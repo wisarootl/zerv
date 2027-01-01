@@ -116,7 +116,7 @@ For example, publishing to PyPI (shortened from a `ci.yml`):
 
 ```yaml
 deploy-pypi:
-    needs: [build, zerv-versioning, check-pre-release]
+    needs: [build, check-pre-release]
     if: ${{ needs.check-pre-release.outputs.is_valid == 'true' }}
 ```
 

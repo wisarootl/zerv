@@ -1,4 +1,5 @@
 pub mod check;
+pub mod colour;
 pub mod config_file;
 pub mod describe_args;
 pub mod docs;

@@ -185,7 +185,7 @@ fn version_error_matches_cli() {
     })
     .expect_err("dirty and no_dirty must conflict");
 
-    assert_eq!(format!("Error: {err}"), cli_stderr);
+    assert_eq!(format!("error: {err}"), cli_stderr);
 }
 
 #[test]
@@ -201,7 +201,7 @@ fn version_outside_repo_matches_cli() {
     })
     .expect_err("a directory without git must fail");
 
-    assert_eq!(format!("Error: {err}"), cli_stderr);
+    assert_eq!(format!("error: {err}"), cli_stderr);
 }
 
 mod git {
@@ -244,6 +244,6 @@ mod git {
         })
         .expect_err("a repo without tags must fail");
 
-        assert_eq!(format!("Error: {err}"), cli_stderr);
+        assert_eq!(format!("error: {err}"), cli_stderr);
     }
 }

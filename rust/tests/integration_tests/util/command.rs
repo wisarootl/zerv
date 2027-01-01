@@ -32,8 +32,13 @@ impl Default for TestCommand {
 impl TestCommand {
     /// Create a new test command for zerv binary
     pub fn new() -> Self {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_zerv"));
+        // A test asks for colour itself, whatever the shell running it has set
+        for var in ["CLICOLOR_FORCE", "CLICOLOR", "NO_COLOR"] {
+            cmd.env_remove(var);
+        }
         Self {
-            cmd: Command::new(env!("CARGO_BIN_EXE_zerv")),
+            cmd,
             current_dir: None,
             stdin_input: None,
         }

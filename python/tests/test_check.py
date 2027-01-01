@@ -25,3 +25,9 @@ def test_check_all_args(kwargs):
 def test_check_version_starting_with_dash_is_positional():
     with pytest.raises(ZervError, match=r"-1\.2\.3"):
         check("-1.2.3")
+
+
+def test_check_has_no_escape_codes_when_colour_is_forced(monkeypatch):
+    monkeypatch.setenv("CLICOLOR_FORCE", "1")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    assert "\x1b" not in check("1.2.3")

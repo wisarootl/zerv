@@ -137,7 +137,7 @@ fn flow_error_matches_cli() {
     })
     .expect_err("schema and schema_ron must conflict");
 
-    assert_eq!(format!("Error: {err}"), cli_stderr);
+    assert_eq!(format!("error: {err}"), cli_stderr);
 }
 
 mod git {

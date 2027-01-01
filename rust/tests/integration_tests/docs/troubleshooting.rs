@@ -159,7 +159,7 @@ mod no_version_tags_reachable {
             .stderr()
             .to_string();
         assert!(
-            stderr.contains("Error: Shallow repository: no version tag is reachable from HEAD, ")
+            stderr.contains("error: Shallow repository: no version tag is reachable from HEAD, ")
                 && stderr.contains("fetch-depth: 0"),
             "got: {stderr}"
         );

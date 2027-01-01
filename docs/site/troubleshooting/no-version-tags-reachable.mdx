@@ -5,7 +5,7 @@ description: "zerv error: No version tags are reachable from HEAD — no tag to 
 ---
 
 ```
-Error: No version tags are reachable from HEAD
+error: No version tags are reachable from HEAD
 ```
 
 zerv versions every build relative to the latest tag reachable from `HEAD`. A repository —
@@ -18,7 +18,7 @@ Any commit in a repo that has no tags yet:
 
 ```bash
 zerv version --source git
-# Error: No version tags are reachable from HEAD
+# error: No version tags are reachable from HEAD
 ```
 
 {/* Corresponding test: rust/tests/integration_tests/version/main/sources/git.rs:test_git_source_no_tag_version */}
@@ -60,7 +60,7 @@ zerv version --source git
 
     ```bash
     zerv version --fallback-tag-version 0.0.0
-    # Error: Shallow repository: no version tag is reachable from HEAD, ... fetch-depth: 0 ...
+    # error: Shallow repository: no version tag is reachable from HEAD, ... fetch-depth: 0 ...
     ```
 
 {/* Corresponding test: rust/tests/integration_tests/docs/troubleshooting.rs:test_troubleshooting_no_tags_create_first_tag */}

@@ -1,6 +1,6 @@
 # managed by bakefile; run `bake mc view <path>` to see what you may edit
 
-# Created from github/gitignore@2dd7806f98e9d52e8568c52afe126c0721f38dcf
+# Created from github/gitignore@69439cbd0a51cfc2078162a8179bcfba68ceeb42
 # Templates: Global/VisualStudioCode, Global/Windows, Global/macOS, Node, Python, Rust
 # To change the templates, override _get_gitignore_templates() in bakefile.py
 
@@ -251,6 +251,9 @@ vite.config.ts.timestamp-*
 # Astro generated types
 .astro/
 
+# Rspress build output (https://rspress.dev/guide/basic/deploy)
+doc_build/
+
 # Turbo Repo (https://turborepo.dev/)
 .turbo
 
@@ -307,6 +310,7 @@ htmlcov/
 .cache
 nosetests.xml
 coverage.xml
+coverage.json
 *.cover
 *.py.cover
 *.lcov
@@ -512,7 +516,7 @@ rustc-ice-*.txt
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 
-# End of github/gitignore section, sha256:1d42e6f39fe75054
+# End of github/gitignore section, sha256:1d8716d41ea5989b
 
 # Lines from bakefile.py; to change them, override _get_gitignore_lines()
 **/.ssh/*_id_*

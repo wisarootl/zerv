@@ -65,12 +65,11 @@ function mainPackageCopy(): string {
     return dir
 }
 
-function runScript(binaries: string, out: string, main: string) {
-    return spawnSync(
-        process.execPath,
-        [SCRIPT, "--binaries", binaries, "--out", out, "--version", VERSION, "--main-package", main],
-        { encoding: "utf8" }
-    )
+function runScript(binaries: string, out: string, main: string, ...extra: string[]) {
+    const args = ["--binaries", binaries, "--out", out, "--version", VERSION]
+    return spawnSync(process.execPath, [SCRIPT, ...args, "--main-package", main, ...extra], {
+        encoding: "utf8",
+    })
 }
 
 describe("platform-packages script", () => {
@@ -135,6 +134,38 @@ describe("platform-packages script", () => {
         const result = runScript(binariesDir(ASSETS.slice(1)), join(tmpDir(), "out"), mainPackageCopy())
         assert.notEqual(result.status, 0)
         assert.match(result.stderr, /zerv-x86_64-unknown-linux-gnu/)
+    })
+})
+
+describe("platform-packages script with --target", () => {
+    const MUSL = "x86_64-unknown-linux-musl"
+
+    test("writes only the named packages, and pins every package in the main one", () => {
+        const out = join(tmpDir(), "packages")
+        const main = mainPackageCopy()
+
+        const result = runScript(binariesDir([`zerv-${MUSL}`]), out, main, "--target", MUSL)
+
+        assert.equal(result.status, 0, result.stderr)
+        assert.deepEqual(readdirSync(out), ["zerv-linux-x64-musl"])
+        assert.deepEqual(
+            readManifest(main).optionalDependencies,
+            Object.fromEntries(Object.keys(EXPECTED).map((name) => [name, VERSION]))
+        )
+    })
+
+    test("fails naming the missing binary of a named target", () => {
+        const args = [join(tmpDir(), "out"), mainPackageCopy(), "--target", MUSL] as const
+        const result = runScript(binariesDir(ASSETS.slice(0, 1)), ...args)
+        assert.notEqual(result.status, 0)
+        assert.match(result.stderr, /missing binary .*zerv-x86_64-unknown-linux-musl/)
+    })
+
+    test("fails naming an unknown target", () => {
+        const args = [join(tmpDir(), "out"), mainPackageCopy(), "--target", "riscv"] as const
+        const result = runScript(binariesDir(ASSETS), ...args)
+        assert.notEqual(result.status, 0)
+        assert.match(result.stderr, /unknown target: riscv/)
     })
 })
 

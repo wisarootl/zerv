@@ -136,7 +136,7 @@ assert_eq!(v, "1.2.3a1");
 
 Every function returns `zerv::ZervError` on failure. Match on the variant to handle a specific
 case. `kind()` returns the variant name, the same `kind` the CLI writes with
-`ZERV_ERROR_FORMAT=json`, and the `Display` text is the CLI error message without the `Error: `
+`ZERV_ERROR_FORMAT=json`, and the `Display` text is the CLI error message without the `error: `
 prefix:
 
 ```rust

@@ -11,6 +11,7 @@ One file per feature. `drive` means run the file's recipe; `not covered` gives t
 |                                         | Wheels of other platforms, the sdist                   | not covered: a cross build per target is slow; `verify-release` checks the published set |
 | [CLI](cli.md)                           | `version` and `flow` in each output format             | drive                                                                                    |
 |                                         | `render`, `check`, a pipe between commands             | drive                                                                                    |
+|                                         | Colour on a terminal, none in a pipe or `NO_COLOR`     | drive                                                                                    |
 |                                         | A pipe that stays open, `source = "stdin"` in a config | drive; the wheel, npm and crate files drive the open pipe too                            |
 | [npm package](npm.md)                   | `npx zerv` and the JS functions from a local pack      | drive                                                                                    |
 |                                         | Platform packages of other hosts                       | not covered: their binaries are not built here; `verify-release` checks them             |

@@ -7,6 +7,13 @@ resolution-markers = [
     "platform_python_implementation == 'PyPy'",
 ]
 
+[options]
+exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
+exclude-newer-span = "P1D"
+
+[options.exclude-newer-package]
+bakefile = "2027-01-01T16:50:00Z"
+
 [manifest]
 members = [
     "zerv-dev",
@@ -43,7 +50,7 @@ wheels = [
 
 [[package]]
 name = "bakefile"
-version = "0.0.160"
+version = "0.0.162"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "beautysh" },
@@ -58,9 +65,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "uv" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b5/68/9101bc0750550059a512b83933f3495dd6baa3d4ea0449804dfc8c2aabd5/bakefile-0.0.160.tar.gz", hash = "sha256:cd55b9b62fa8747143165b819f04c74df5d63ea10ddb782b8fff39b9525b6659", size = 469255, upload-time = "2026-12-30T01:52:31.66Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0f/40/e018c9013b36b497fd2ac8deca341f8053952b72cbf64e40d774b13759bf/bakefile-0.0.162.tar.gz", hash = "sha256:566b533a0878e2e9f5ffb2a0af2ec871ad3f766370489e67f45d659a4f2f207b", size = 481387, upload-time = "2027-01-01T16:48:11.294Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b3/e6/619866e7e7e7d2f36e8881948f7050cc3073b10984911c8070881a5eaf5d/bakefile-0.0.160-py3-none-any.whl", hash = "sha256:16da95e5167cd1d71b1bfd14638d8c746dff4fef018b6ae3e42b1af979de2203", size = 520915, upload-time = "2026-12-30T01:52:30.099Z" },
+    { url = "https://files.pythonhosted.org/packages/0e/ad/30680072bae8bc70e0b81d79211c55efa67ff7256145346a27d8c7910bf2/bakefile-0.0.162-py3-none-any.whl", hash = "sha256:f1db9974cfe18634fdd019c308521977d6893fee83e39e38fb4c4fcb09ae91ba", size = 534083, upload-time = "2027-01-01T16:48:09.683Z" },
 ]
 
 [[package]]
@@ -1266,7 +1273,7 @@ wheels = [
 
 [[package]]
 name = "typer"
-version = "0.31.1"
+version = "0.35.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -1274,10 +1281,11 @@ dependencies = [
     { name = "pydantic" },
     { name = "rich" },
     { name = "shellingham" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f3/2c/11da05a5406c622bf10b220824d1ed1ab7bb71c354d7db32ecdd30629d61/typer-0.31.1.tar.gz", hash = "sha256:522f4f38e1ce9cc6a64a0b101e8cba74f24b474c31d9c499fcd5949ace805685", size = 215922, upload-time = "2026-12-29T23:34:52.936Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0e/4e/d076a521b10ef43deaaeb1ad9a8e43e426bfe5d1afe7d9034d2803ee647d/typer-0.35.0.tar.gz", hash = "sha256:05d30e1894cb77b5df7f29c62daa427e9135d4e926e836eac1a50fca8cb915d1", size = 221285, upload-time = "2026-12-31T00:30:48.136Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/49/04/effbb330d1ff4ee6a35ce8ef2ea09465ac7cc0f19c2fd055d661162b6d7b/typer-0.31.1-py3-none-any.whl", hash = "sha256:b5a177de8d2ecbb324e8793eaca60cfb7e732b50c07ccdaa6951874c3a954208", size = 124785, upload-time = "2026-12-29T23:34:51.638Z" },
+    { url = "https://files.pythonhosted.org/packages/44/b5/7049c6c34a47875a6d5860ed395a4750f1ca8bbacb9b95b9eb1cc184e236/typer-0.35.0-py3-none-any.whl", hash = "sha256:4c7dfb45d9c21c77873d92bbe2f43d0f13d32a5ecfe4c4ba9fa54c287ecd640e", size = 127352, upload-time = "2026-12-31T00:30:46.599Z" },
 ]
 
 [[package]]
@@ -1381,7 +1389,7 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "bakefile", specifier = "==0.0.160" },
+    { name = "bakefile", specifier = "==0.0.162" },
     { name = "deptry", specifier = ">=0.24.0" },
     { name = "fonttools", specifier = ">=4.5.0" },
     { name = "keyring", specifier = ">=25.7.0" },

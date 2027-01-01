@@ -15,19 +15,25 @@ LIST = ["gh", "release", "list", "--limit", "1000", "--json", "tagName,isDraft,i
 CREATE = ["gh", "release", "create", "v1.2.3", "--draft", "--verify-tag"]
 CREATE += ["--title", "v1.2.3", "--notes", ""]
 UPLOAD = ["gh", "release", "upload", "v1.2.3"]
+VIEW = ["gh", "release", "view", "v1.2.3", "--json", "isDraft,assets"]
 PUBLISH = ["gh", "release", "edit", "v1.2.3", "--draft=false"]
+ASSETS = ["a.whl", "b.tar.gz"]
 
 
 class _Bakebook(GitHubReleaseSpace):
-    pass
+    def _get_release_asset_names(self) -> list[str]:
+        return ASSETS
 
 
 class _PythonBakebook(GitHubReleaseSpace, PythonSpace):
     pass
 
 
-def _release(tag: str, *, draft: bool = False, latest: bool = False) -> dict[str, Any]:
-    return {"tagName": tag, "isDraft": draft, "isLatest": latest}
+def _release(
+    tag: str, *, draft: bool = False, latest: bool = False, assets: list[str] | None = None
+) -> dict[str, Any]:
+    held = [{"name": name} for name in assets or []]
+    return {"tagName": tag, "isDraft": draft, "isLatest": latest, "assets": held}
 
 
 class FakeGh:
@@ -46,6 +52,11 @@ class FakeGh:
         if cmd[2] == self.failing:
             raise typer.Exit(1)
         stdout = json.dumps(self.releases) if cmd[2] == "list" else ""
+        if cmd[2] == "view":
+            release = next((found for found in self.releases if found["tagName"] == cmd[3]), None)
+            if release is None:
+                raise typer.Exit(1)
+            stdout = json.dumps(release)
         # gh colours even piped JSON when this variable is set
         if {**os.environ, **(kwargs.get("env") or {})}.get("CLICOLOR_FORCE"):
             stdout = f"\x1b[1;37m{stdout}\x1b[m"
@@ -154,15 +165,45 @@ class TestDeploy:
 
         assert gh.executed == [LIST]
 
-    def test_a_redeploy_of_a_public_release_only_uploads(
-        self, tmp_path: Path, gh: FakeGh, artifacts: list[str]
+    @pytest.mark.parametrize("held", [[], ASSETS[:1], ASSETS])
+    def test_a_redeploy_completes_a_draft_then_publishes_it(
+        self, tmp_path: Path, gh: FakeGh, artifacts: list[str], held: list[str]
     ) -> None:
-        gh.releases = [_release("v1.2.4", latest=True), _release("v1.2.3")]
+        gh.releases = [_release("v1.2.3", draft=True, assets=held)]
 
         with context(chdir=tmp_path):
             _Bakebook().deploy("1.2.3", registry="github-release")
 
-        assert gh.executed == [LIST, [*UPLOAD, *artifacts, "--clobber"]]
+        assert gh.executed == [
+            LIST,
+            [*UPLOAD, *artifacts, "--clobber"],
+            [*PUBLISH, "--latest=true"],
+        ]
+
+    @pytest.mark.usefixtures("artifacts")
+    def test_a_redeploy_never_changes_a_complete_public_release(
+        self, tmp_path: Path, gh: FakeGh, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        gh.releases = [_release("v1.2.4", latest=True), _release("v1.2.3", assets=ASSETS)]
+
+        with context(chdir=tmp_path):
+            _Bakebook().deploy("1.2.3", registry="github-release")
+
+        assert gh.executed == [LIST, VIEW]
+        assert "v1.2.3 is already published" in "".join(capsys.readouterr())
+
+    @pytest.mark.usefixtures("artifacts")
+    def test_a_redeploy_refuses_a_public_release_without_an_asset(
+        self, tmp_path: Path, gh: FakeGh, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        gh.releases = [_release("v1.2.3", latest=True, assets=ASSETS[1:])]
+
+        with context(chdir=tmp_path), pytest.raises(typer.Exit) as stopped:
+            _Bakebook().deploy("1.2.3", registry="github-release")
+
+        assert stopped.value.exit_code == 1
+        assert gh.executed == [LIST, VIEW]
+        assert "lacks a.whl." in "".join(capsys.readouterr())
 
     @pytest.mark.usefixtures("artifacts")
     @pytest.mark.parametrize(
@@ -222,11 +263,30 @@ class TestDeploy:
 
 
 class TestCheckDeploy:
-    def test_github_release_has_no_registry_lookup_and_passes(
-        self, tmp_path: Path, gh: FakeGh, capsys: pytest.CaptureFixture[str]
-    ) -> None:
+    def test_passes_a_public_release_with_every_asset(self, tmp_path: Path, gh: FakeGh) -> None:
+        gh.releases = [_release("v1.2.3", latest=True, assets=ASSETS)]
+
         with context(chdir=tmp_path):
             _Bakebook().check_deploy("1.2.3", registry="github-release")
 
-        assert "No checks" in capsys.readouterr().out
-        assert gh.calls == []
+        assert gh.executed == [VIEW]
+
+    @pytest.mark.parametrize(
+        "releases",
+        [
+            [_release("v1.2.2", latest=True, assets=ASSETS)],
+            [_release("v1.2.3", draft=True, assets=ASSETS)],
+            [_release("v1.2.3", latest=True, assets=ASSETS[1:])],
+        ],
+        ids=["no-release", "draft", "missing-asset"],
+    )
+    def test_refuses_a_release_users_cannot_install_from(
+        self, tmp_path: Path, gh: FakeGh, releases: list[dict[str, Any]]
+    ) -> None:
+        gh.releases = releases
+
+        with context(chdir=tmp_path), pytest.raises(typer.Exit) as stopped:
+            _Bakebook().check_deploy("1.2.3", registry="github-release")
+
+        assert stopped.value.exit_code == 1
+        assert gh.executed == [VIEW]

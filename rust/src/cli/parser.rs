@@ -6,14 +6,19 @@ use clap::{
 use crate::cli::check::CheckArgs;
 use crate::cli::flow::FlowArgs;
 use crate::cli::render::RenderArgs;
+use crate::cli::style::{
+    STYLES,
+    heading,
+};
 use crate::cli::version::VersionArgs;
 
 #[derive(Parser, Debug)]
 #[command(name = "zerv")]
+#[command(styles = STYLES)]
 #[command(version = env!("CARGO_PKG_VERSION"))]
 #[command(about = "Dynamic versioning CLI - Generate versions from VCS data with flexible schemas")]
 #[command(
-    long_about = "Zerv is a dynamic versioning tool that generates version strings from version control \
+    long_about = concat!("Zerv is a dynamic versioning tool that generates version strings from version control \
 system (VCS) data using configurable schemas. It supports multiple input sources, output formats, \
 and advanced override capabilities for CI/CD workflows.
 
@@ -24,7 +29,7 @@ Agent skill: https://zerv.wisl.dev/skill.md
 Install agent skill: `npx skills add https://zerv.wisl.dev`
 Docs search via MCP: https://zerv.wisl.dev/mcp
 
-EXAMPLES:
+", heading!("EXAMPLES:"), "
   # Flow - branch-based versioning from git state
   zerv flow
 
@@ -57,7 +62,7 @@ EXAMPLES:
 
   # Render - add prefix
   zerv render 1.2.3 --output-prefix release-
-"
+")
 )]
 pub struct Cli {
     /// Use verbose output (enables debug-level logs to stderr).

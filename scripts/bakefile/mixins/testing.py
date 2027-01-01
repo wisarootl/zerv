@@ -30,8 +30,10 @@ class ZervTestMixin(RustSpace, PythonSpace, NpmMixin, QuickTestSpace):
 
     def _tarpaulin(self) -> None:
         # its own target dir: an instrumented target/debug/zerv would reach the venv and npm tests
+        # llvm: Linux defaults to ptrace, which does not count the zerv program that tests start
         self.ctx.run(
             "cargo tarpaulin "
+            "--engine llvm "
             "--target-dir target/tarpaulin "
             "--features test-utils "
             "--out Xml --out Html --out Lcov "

@@ -48,7 +48,7 @@ impl EnvVars {
     ///
     /// When set to `json`, a failing command writes one line
     /// `{"kind": "<ZervError variant>", "message": "<Display text>"}` instead of
-    /// `Error: <message>`. Any other value, or unset, keeps the plain output.
+    /// `error: <message>`. Any other value, or unset, keeps the plain output.
     /// The Python and JS wrappers always set it.
     pub const ZERV_ERROR_FORMAT: &str = "ZERV_ERROR_FORMAT";
 }

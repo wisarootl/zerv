@@ -42,7 +42,7 @@ fn test_zerv_check_documentation_examples() {
         .stderr();
     assert_eq!(
         result,
-        "Error: Invalid version: invalid - Invalid SemVer format\n"
+        "error: Invalid version: invalid - Invalid SemVer format\n"
     );
 
     // Test case 5: Check auto-detected format

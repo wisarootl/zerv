@@ -1,6 +1,7 @@
 import os
 import re
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 from typing import Annotated, Any, Unpack
 
@@ -24,9 +25,9 @@ from bakelib._params import (
     PublishTokenOption,
     RegistryDryRunOption,
 )
+from bakelib.spaces.base import RegistryJob
 from bakelib.spaces.lib.registry import check_registry_has_version
 from bakelib.spaces.python.pypi import PyPIPublisher
-from bakelib.spaces.rust.crates import CratesPublisher
 from bakelib.utils.dry_run import remove_tree
 
 from scripts.bakefile.mixins.github_release import GitHubReleaseSpace
@@ -36,16 +37,27 @@ DIST = "dist"
 ARTIFACT_PREFIX = "dist-"
 RELEASE_BIN = Path("bin")
 SDIST_TARGET = "x86_64-unknown-linux-gnu"
+# the start and end of each target's wheel platform tag
+WHEEL_PLATFORMS = {
+    "x86_64-unknown-linux-gnu": ("manylinux", "x86_64"),
+    "aarch64-unknown-linux-gnu": ("manylinux", "aarch64"),
+    "x86_64-unknown-linux-musl": ("musllinux", "x86_64"),
+    "aarch64-unknown-linux-musl": ("musllinux", "aarch64"),
+    "aarch64-apple-darwin": ("macosx", "arm64"),
+    "x86_64-apple-darwin": ("macosx", "x86_64"),
+    "x86_64-pc-windows-msvc": ("win", "amd64"),
+    "aarch64-pc-windows-msvc": ("win", "arm64"),
+}
+RUNNERS = {
+    "manylinux": "ubuntu-24.04",
+    "musllinux": "ubuntu-24.04",
+    "macosx": "macos-latest",
+    "win": "windows-latest",
+}
 BUILD_TARGETS = [
-    BuildTarget("ubuntu-24.04", "x86_64-unknown-linux-gnu"),
-    BuildTarget("ubuntu-24.04", "aarch64-unknown-linux-gnu"),
-    BuildTarget("ubuntu-24.04", "x86_64-unknown-linux-musl"),
-    BuildTarget("ubuntu-24.04", "aarch64-unknown-linux-musl"),
-    BuildTarget("macos-latest", "aarch64-apple-darwin"),
-    BuildTarget("macos-latest", "x86_64-apple-darwin"),
-    BuildTarget("windows-latest", "x86_64-pc-windows-msvc"),
-    BuildTarget("windows-latest", "aarch64-pc-windows-msvc"),
+    BuildTarget(RUNNERS[system], target) for target, (system, _) in WHEEL_PLATFORMS.items()
 ]
+CRATES_TIMEOUT_MINUTES = 20
 
 RegistryOption = Annotated[
     str | None,
@@ -91,7 +103,7 @@ def _build_wheel(ctx: Context, target: str | None, project_dir: str) -> None:
     ctx.run(cmd, env=env, cwd=project_dir)
 
 
-def _read_wheel_binary(dist: Path = Path(DIST)) -> tuple[Path, str, bytes]:
+def _read_wheel_binary(dist: Path = Path(DIST)) -> tuple[Path, bytes]:
     wheels = list(dist.glob("*.whl"))
     if len(wheels) != 1:
         console.error(f"Expected exactly one wheel in {dist}/, found: {[w.name for w in wheels]}")
@@ -107,11 +119,43 @@ def _read_wheel_binary(dist: Path = Path(DIST)) -> tuple[Path, str, bytes]:
         if len(bins) != 1:
             console.error(f"Expected one bundled binary in {wheels[0].name}, found: {bins}")
             raise typer.Exit(1)
-        return wheels[0], Path(bins[0]).name, zf.read(bins[0])
+        return wheels[0], zf.read(bins[0])
 
 
-def extract_release_binaries(artifacts: Path, out: Path) -> list[Path]:
-    expected = {leg.target for leg in BUILD_TARGETS if leg.target}
+def _wheel_target(wheel: Path) -> str:
+    platform = wheel.stem.rsplit("-", 1)[-1]
+    targets = [
+        target
+        for target, (system, arch) in WHEEL_PLATFORMS.items()
+        if platform.startswith(system) and platform.endswith(arch)
+    ]
+    if len(targets) != 1:
+        console.error(f"{wheel.name} is for none of the build targets {sorted(WHEEL_PLATFORMS)}")
+        raise typer.Exit(1)
+    return targets[0]
+
+
+def _asset_name(target: str) -> str:
+    return f"zerv-{target}{'.exe' if '-windows-' in target else ''}"
+
+
+def _extract_binary(dist: Path, out: Path, target: str | None = None) -> tuple[str, Path]:
+    wheel, binary = _read_wheel_binary(dist)
+    target = target or _wheel_target(wheel)
+    out.mkdir(parents=True, exist_ok=True)
+    binary_path = out / _asset_name(target)
+    binary_path.write_bytes(binary)
+    binary_path.chmod(0o755)
+    console.success(f"Extracted {binary_path} from {wheel.name}")
+    return target, binary_path
+
+
+def extract_built_binary(out: Path) -> dict[str, Path]:
+    return dict([_extract_binary(Path(DIST), out)])
+
+
+def extract_release_binaries(artifacts: Path, out: Path) -> dict[str, Path]:
+    expected = WHEEL_PLATFORMS.keys()
     found = {
         path.name.removeprefix(ARTIFACT_PREFIX): path
         for path in artifacts.glob(f"{ARTIFACT_PREFIX}*")
@@ -121,21 +165,12 @@ def extract_release_binaries(artifacts: Path, out: Path) -> list[Path]:
         console.error(f"Expected build artifacts for {sorted(expected)}, found: {sorted(found)}")
         raise typer.Exit(1)
 
-    out.mkdir(parents=True, exist_ok=True)
-    binaries = []
-    for target, dist in sorted(found.items()):
-        wheel, name, binary = _read_wheel_binary(dist)
-        binary_path = out / f"zerv-{target}{Path(name).suffix}"
-        binary_path.write_bytes(binary)
-        binary_path.chmod(0o755)
-        console.success(f"Extracted {binary_path} from {wheel.name}")
-        binaries.append(binary_path)
-    return binaries
+    return dict(_extract_binary(dist, out, target) for target, dist in sorted(found.items()))
 
 
 def _check_wheel_glibc(target: str | None) -> None:
     """maturin tags the wheel from --compatibility, not the binary's symbols; enforce the claim."""
-    wheel, _, binary = _read_wheel_binary()
+    wheel, binary = _read_wheel_binary()
 
     text = binary.decode("ascii", errors="ignore")
     versions = {
@@ -199,10 +234,15 @@ class WheelMixin(RustLibSpace, PythonLibSpace, GitHubReleaseSpace):
             DeployJob("ci", "test-pypi", allow_fail=True, when="pre-release-label"),
             # real registries keep every version, so only a tagged release candidate publishes
             DeployJob("ci", "pypi", when="release-candidate"),
-            # ci.yml defines the crates jobs: a release candidate uploads, others dry-run
+            DeployJob("ci", "crates", when="release-candidate"),
             DeployJob("ci", "local-npm"),
             DeployJob("ci", "npm", when="release-candidate"),
         ]
+
+    def _get_registry_jobs(self) -> dict[str, RegistryJob]:
+        jobs = super()._get_registry_jobs()
+        crates = replace(jobs["crates"], timeout_minutes=CRATES_TIMEOUT_MINUTES)
+        return {**jobs, "crates": crates}
 
     def _get_release_assets(self, artifacts_dir: Path) -> list[Path]:
         if self.ctx.dry_run:
@@ -211,7 +251,10 @@ class WheelMixin(RustLibSpace, PythonLibSpace, GitHubReleaseSpace):
                 f"{RELEASE_BIN}/"
             )
             return []
-        return extract_release_binaries(artifacts_dir, RELEASE_BIN)
+        return list(extract_release_binaries(artifacts_dir, RELEASE_BIN).values())
+
+    def _get_release_asset_names(self) -> list[str]:
+        return [_asset_name(target) for target in WHEEL_PLATFORMS]
 
     def _get_version(self) -> str:
         return self._get_consistent_version((RustSpace, PythonSpace, BunSpace))
@@ -287,9 +330,6 @@ class WheelMixin(RustLibSpace, PythonLibSpace, GitHubReleaseSpace):
         **options: Unpack[SteppedOptions],
     ) -> Steps[Step]:
         registry = self._resolve_registry(registry)
-        # cargo packs from source, so only a crate upload needs a version; PyPI uploads dist/
-        if registry in CratesPublisher.valid_registries:
-            version = self._determine_new_version(version)
         if dry_run:
             # a dry run passes like a real upload, so the report says which one ran
             self.ctx.summary.info(f"Dry run: nothing uploaded to {registry}")
