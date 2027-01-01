@@ -215,7 +215,7 @@ jobs:
                   persist-credentials: true # git fetches old files on demand; a real deploy pushes its events
 
             - name: setup-mise
-              uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+              uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
               with:
                   cache: false # no cache beside a token that may hold contents: write
 
@@ -355,7 +355,7 @@ jobs:
                   persist-credentials: true # git fetches old files on demand; a real deploy pushes its events
 
             - name: setup-mise
-              uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+              uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
               with:
                   cache: false # no cache beside a token that may hold contents: write
 
@@ -517,7 +517,7 @@ jobs:
                   persist-credentials: true # the deploy may use git on origin
 
             - name: setup-mise
-              uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+              uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
               with:
                   cache: false # no cache beside a token that may hold contents: write
 

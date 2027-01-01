@@ -282,10 +282,10 @@ specifiers = ["latest"]
 repository = "github.com/oxc-project/oxc"
 
 [[tools."pipx:bakefile"]]
-version = "0.0.155"
+version = "0.0.160"
 backend = "pipx:bakefile"
 specifiers = ["latest"]
-uv = { path = ".mise/locks/pipx-bakefile/0.0.155", digest = "sha256:59eafb2d7f4f11b7fa04007beb13b7a11ea9a63de8d3bfccf508650bdb19863d" }
+uv = { path = ".mise/locks/pipx-bakefile/0.0.160", digest = "sha256:828fa6227013173364d2be938d709c1c0f6e7aa445e76a12b1286841817dc42b" }
 
 [[tools."pipx:pre-commit"]]
 version = "4.7.0"
@@ -300,10 +300,10 @@ specifiers = ["latest"]
 uv = { path = ".mise/locks/pipx-toml-sort/0.26.0", digest = "sha256:4ab5f81dc4f0345f1f4c9c5497c90eab0ac6b955e0c471ecf7946b7b6b348e17" }
 
 [[tools."pipx:zerv-version"]]
-version = "1.0.6"
+version = "1.0.10"
 backend = "pipx:zerv-version"
 specifiers = ["latest"]
-uv = { path = ".mise/locks/pipx-zerv-version/1.0.6", digest = "sha256:2de533dab2080091d82a098fb295b7c04981ceb288a8886b6ca5c7ece4decea1" }
+uv = { path = ".mise/locks/pipx-zerv-version/1.0.10", digest = "sha256:3fd5da2af7beecad8571be6cc46407cb4225b38f112e24ff966e65a57df0bf0f" }
 
 [[tools.rust]]
 version = "1.101.0"
