@@ -1,4 +1,6 @@
 use rstest::rstest;
+use zerv::config::EnvVars;
+use zerv::utils::constants::error_formats;
 
 use crate::util::TestCommand;
 
@@ -102,7 +104,10 @@ fn test_values_stay_byte_for_byte_when_colour_is_forced(
 #[case("check invalid")]
 #[case("--bogus")]
 fn test_json_error_stays_plain_when_colour_is_forced(#[case] args: &str) {
-    const JSON: &[(&str, &str)] = &[("CLICOLOR_FORCE", "1"), ("ZERV_ERROR_FORMAT", "json")];
+    const JSON: &[(&str, &str)] = &[
+        ("CLICOLOR_FORCE", "1"),
+        (EnvVars::ZERV_ERROR_FORMAT, error_formats::JSON),
+    ];
     let (_, stderr) = run(args, JSON);
     assert!(stderr.starts_with("{\"kind\":"), "{stderr:?}");
     assert!(
