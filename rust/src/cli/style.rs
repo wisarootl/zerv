@@ -35,3 +35,20 @@ pub fn green_ticks(report: &str) -> String {
     let green = AnsiColor::Green.on_default();
     report.replace("\n✓", &format!("\n{green}✓{green:#}"))
 }
+
+#[cfg(test)]
+mod tests {
+    use rstest::rstest;
+
+    use super::*;
+
+    #[rstest]
+    #[case::opens_a_line("Version: 1\n✓ Valid", "Version: 1\n\x1b[32m✓\x1b[0m Valid")]
+    #[case::inside_a_line("Version: 1 ✓", "Version: 1 ✓")]
+    fn green_ticks_colours_only_a_tick_that_opens_a_line(
+        #[case] report: &str,
+        #[case] expected: &str,
+    ) {
+        assert_eq!(green_ticks(report), expected);
+    }
+}

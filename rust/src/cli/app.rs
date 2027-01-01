@@ -141,6 +141,8 @@ fn json_error_line(kind: &str, message: &str) -> serde_json::Value {
 
 #[cfg(test)]
 mod tests {
+    use rstest::rstest;
+
     use super::*;
 
     fn run(args: Vec<&str>) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
@@ -203,6 +205,23 @@ mod tests {
     fn check_subcommand_dispatches() {
         let buf = run(vec!["zerv", "check", "1.2.3"]).expect("check must validate 1.2.3");
         assert!(!buf.is_empty(), "check must emit output");
+    }
+
+    #[rstest]
+    #[case::check(
+        &["check", "1.2.3", "--format", "semver"],
+        "Version: 1.2.3\n\x1b[32m✓\x1b[0m Valid SemVer format\n"
+    )]
+    #[case::render(
+        &["render", "1.2.3", "--output-template", "{{major}}\n✓ done"],
+        "1\n✓ done\n"
+    )]
+    fn colour_reaches_only_the_check_report(#[case] args: &[&str], #[case] expected: &str) {
+        let args = [&["zerv"], args].concat();
+        let args = args.into_iter().map(String::from).collect();
+        let mut buf = Vec::new();
+        run_with_stdin(args, &mut buf, || Ok(None), true).expect("1.2.3 is valid");
+        assert_eq!(String::from_utf8(buf).unwrap(), expected);
     }
 
     #[test]
