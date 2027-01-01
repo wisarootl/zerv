@@ -11,6 +11,7 @@ bake test --no-tiers --include rust-crate  # Generates coverage reports in cover
 This command:
 
 - Runs all the crate's tests with `cargo-tarpaulin`, those marked `#[ignore]` included
+- Uses tarpaulin's LLVM engine on every system, so the `zerv` program that integration tests start counts on Linux and macOS
 - Generates reports in multiple formats:
     - `coverage/lcov.info` - LCOV format (programmatic analysis)
     - `coverage/index.html` - HTML report (visual inspection)

@@ -139,3 +139,12 @@ class TestTestSteps:
 
         [tarpaulin] = [run.cmd for run in runs if run.cmd.startswith("cargo tarpaulin")]
         assert "--include-ignored" in tarpaulin.split(" -- ")[1].split()
+
+    def test_coverage_uses_the_engine_that_counts_programs_the_tests_start(
+        self, tmp_path: Path, runs: list[Run]
+    ) -> None:
+        with context(chdir=tmp_path, dry_run=True):
+            _Bakebook().test(no_tiers=True, include=["rust-crate"])
+
+        [tarpaulin] = [run.cmd for run in runs if run.cmd.startswith("cargo tarpaulin")]
+        assert "--engine llvm" in tarpaulin.split(" -- ")[0]
