@@ -4,7 +4,8 @@
  * `optionalDependencies` at the same version.
  *
  * Usage: node scripts/platform-packages.ts --binaries <dir> --out <dir> --version <version>
- *        [--main-package <dir>]
+ *        [--main-package <dir>] [--target <rust target>]...
+ * Without --target it writes the package of every target.
  */
 import { chmodSync, copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
@@ -63,6 +64,16 @@ function pinOptionalDependencies(mainPackage: string, version: string): void {
     writeJson(path, manifest)
 }
 
+function selectTargets(names: string[] | undefined): readonly PlatformTarget[] {
+    const unknown = names?.filter(
+        (name) => !PLATFORM_TARGETS.some((target) => target.rustTarget === name)
+    )
+    if (unknown?.length) {
+        throw new Error(`unknown target: ${unknown.join(", ")}`)
+    }
+    return PLATFORM_TARGETS.filter((target) => names?.includes(target.rustTarget) ?? true)
+}
+
 function main(): void {
     const { values } = parseArgs({
         options: {
@@ -70,6 +81,7 @@ function main(): void {
             out: { type: "string" },
             version: { type: "string" },
             "main-package": { type: "string" },
+            target: { type: "string", multiple: true },
         },
         strict: true,
     })
@@ -77,7 +89,7 @@ function main(): void {
     if (!binaries || !out || !version) {
         throw new Error("--binaries, --out and --version are required")
     }
-    for (const target of PLATFORM_TARGETS) {
+    for (const target of selectTargets(values.target)) {
         writePlatformPackage(target, binaries, out, version)
     }
     if (values["main-package"]) {

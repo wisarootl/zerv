@@ -157,7 +157,11 @@ class TestDeploy:
             _Bakebook().deploy()
 
         assert runs == [
-            Run("uv publish --trusted-publishing always --index test-pypi", None),
+            Run(
+                "uv publish --publish-url https://test.pypi.org/legacy/ "
+                "--check-url https://test.pypi.org/simple/",
+                None,
+            ),
             _SETTLE_LOOKUP,
         ]
 
@@ -165,7 +169,14 @@ class TestDeploy:
         with context(chdir=project, dry_run=True):
             _Bakebook().deploy(registry="pypi")
 
-        assert runs == [Run("uv publish --trusted-publishing always", None), _SETTLE_LOOKUP]
+        assert runs == [
+            Run(
+                "uv publish --publish-url https://upload.pypi.org/legacy/ "
+                "--check-url https://pypi.org/simple/",
+                None,
+            ),
+            _SETTLE_LOOKUP,
+        ]
 
     @pytest.mark.parametrize("registry", ["crates", "pypi"])
     def test_a_registry_dry_run_says_in_the_report_that_nothing_was_uploaded(

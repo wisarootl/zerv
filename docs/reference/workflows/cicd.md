@@ -14,11 +14,19 @@ GitHub never overwrites a cache key, so a cache that must save on every run ends
 
 - **Every CI run on a pull request from this repo, and every CD release**: `deploy-local-npm`, the Rehearsal. It does not gate `deploy-npm`, so read its result yourself.
 - **A pull request with the `pre-release` label**: TestPyPI, from any branch of this repo.
-- **A release candidate** (that label, on a `release/*`, `beta/*` or `develop` branch): also a real prerelease on PyPI, npm and crates.io, and a prerelease git tag (`tag-pre-release` in `ci.yml`). Every other pull request only dry-runs the crate.
+- **A release candidate** (that label, on a `release/*`, `beta/*` or `develop` branch): also a real prerelease on PyPI, npm and crates.io, and a prerelease git tag (`tag-pre-release` in `ci.yml`). Every other pull request only packs the npm packages and the crate, and builds the packed crate.
 - **A pull request from a fork**: nothing is published or tagged, and no coverage goes to Codecov. The jobs that need this repo's write access or identity are skipped.
 - **A push to `main` that cuts a release**: every channel. `deploy-crates` waits for `deploy-github-release`, so a failure there leaves crates.io a version behind.
 
-When any step of the `deploy-test-pypi` job fails, the job shows red but the run stays green, since TestPyPI is not reliable. A failed deploy to any other registry fails the run.
+When the `deploy-test-pypi` or `check-deploy-test-pypi` job fails, it shows red but the run stays green, since TestPyPI is not reliable. A failed deploy to any other registry fails the run.
+
+## How an upload is split
+
+For PyPI, TestPyPI, npm and crates.io, each deploy has three parts:
+
+1. Each leg of `build.yml` builds its wheel and packs what it uploads into `dist/`: its own Platform package and the Main package for npm. The first leg also packs the crate and builds it from the pack.
+2. `deploy-<registry>` holds the publishing identity and runs no project code. It uploads the `dist/` of all legs.
+3. `check-deploy-<registry>` waits until the registry serves the version, and records the deploy.
 
 ## The GitHub release starts as a draft
 
@@ -37,11 +45,11 @@ npm versions get the dist-tag `latest` for a release and `pre-release` for a pre
 
 No npm token is stored. Each of the 9 packages trusts this repo in its settings on npmjs.com:
 
-- GitHub owner `wislertt` (the npm user is `wisl`), repo `zerv`, no environment, allowed action `npm publish`.
-- Two workflows, `ci.yml` and `cd.yml`. npm checks the calling workflow, so do not trust `deploy-npm.yml`.
+- GitHub owner `wislertt` (the npm user is `wisl`), repo `zerv`, environment empty or `npm` (the job runs in the `npm` environment), allowed action `npm publish`.
+- Two workflows, `ci.yml` and `cd.yml`. npm checks the calling workflow, which holds the `deploy-npm` job.
 - The publishing job runs on a GitHub-hosted runner. npm refuses trusted publishing from a self-hosted one.
 
-npm has no branch field, so the job's `if:` is the only gate on a publish from a pull request.
+npm has no branch field, so only the job's `if:`, and any protection rule on the `npm` environment, gate a publish from a pull request.
 
 To add a package:
 

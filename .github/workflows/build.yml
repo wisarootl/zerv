@@ -27,6 +27,10 @@ on:
                 required: false
                 type: string
                 description: "Python version; the repository's .python-version when empty"
+        outputs:
+            dist_artifact_ids:
+                value: ${{ jobs.build.outputs.dist_0 }},${{ jobs.build.outputs.dist_1 }},${{ jobs.build.outputs.dist_2 }},${{ jobs.build.outputs.dist_3 }},${{ jobs.build.outputs.dist_4 }},${{ jobs.build.outputs.dist_5 }},${{ jobs.build.outputs.dist_6 }},${{ jobs.build.outputs.dist_7 }}
+                description: "Comma-separated IDs of the dist artifacts, one per build leg"
 
 permissions:
     contents: read
@@ -44,6 +48,16 @@ jobs:
                 include: ${{ fromJSON(inputs.targets) }}
         runs-on: ${{ matrix.os }}
         timeout-minutes: 30
+        # the legs share these outputs and the last to set one wins, so each sets its own
+        outputs:
+            dist_0: ${{ strategy.job-index == 0 && steps.upload-dist.outputs.artifact-id || '' }}
+            dist_1: ${{ strategy.job-index == 1 && steps.upload-dist.outputs.artifact-id || '' }}
+            dist_2: ${{ strategy.job-index == 2 && steps.upload-dist.outputs.artifact-id || '' }}
+            dist_3: ${{ strategy.job-index == 3 && steps.upload-dist.outputs.artifact-id || '' }}
+            dist_4: ${{ strategy.job-index == 4 && steps.upload-dist.outputs.artifact-id || '' }}
+            dist_5: ${{ strategy.job-index == 5 && steps.upload-dist.outputs.artifact-id || '' }}
+            dist_6: ${{ strategy.job-index == 6 && steps.upload-dist.outputs.artifact-id || '' }}
+            dist_7: ${{ strategy.job-index == 7 && steps.upload-dist.outputs.artifact-id || '' }}
         steps:
             - name: checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,6 +72,8 @@ jobs:
 
             - name: setup-mise
               uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+              with:
+                  cache: false # what it builds gets published, so it restores no cache
 
             - name: verify-rust-toolchain
               # rustup on Windows may leave a toolchain with no cargo (rust-lang/rustup#3104)
@@ -68,23 +84,6 @@ jobs:
                       rustup toolchain install "$TOOLCHAIN" --no-self-update
                   fi
                   cargo --version
-
-            - name: cache-cargo
-              env:
-                  CACHE_KEY_PREFIX: cargo-${{ github.workflow }}-${{ github.job }}-${{ runner.os }}-${{ matrix.target }}
-                  CACHE_KEY_DEPS: ${{ hashFiles('Cargo.lock') }}
-              uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: |
-                      target
-                      ~/.cargo/git/db
-                      ~/.cargo/registry/cache
-                      ~/.cargo/registry/index
-                  key: ${{ env.CACHE_KEY_PREFIX }}-${{ env.CACHE_KEY_DEPS }}-${{ github.run_id }}-${{ github.run_attempt }}
-                  restore-keys: |
-                      ${{ env.CACHE_KEY_PREFIX }}-${{ env.CACHE_KEY_DEPS }}-${{ github.run_id }}-
-                      ${{ env.CACHE_KEY_PREFIX }}-${{ env.CACHE_KEY_DEPS }}-
-                      ${{ env.CACHE_KEY_PREFIX }}-
 
             - name: install-dependencies
               run: |
@@ -105,7 +104,29 @@ jobs:
                   VERSION: ${{ inputs.version }}
               run: bake build --version "$VERSION" --target "$TARGET"
 
+            - name: pre-deploy-test-pypi
+              env:
+                  VERSION: ${{ inputs.version }}
+              run: bake deploy --registry test-pypi --version "$VERSION" --tier pre-deploy
+
+            - name: pre-deploy-pypi
+              env:
+                  VERSION: ${{ inputs.version }}
+              run: bake deploy --registry pypi --version "$VERSION" --tier pre-deploy
+
+            - name: pre-deploy-crates
+              if: ${{ strategy.job-index == 0 }}
+              env:
+                  VERSION: ${{ inputs.version }}
+              run: bake deploy --registry crates --version "$VERSION" --tier pre-deploy
+
+            - name: pre-deploy-npm
+              env:
+                  VERSION: ${{ inputs.version }}
+              run: bake deploy --registry npm --version "$VERSION" --tier pre-deploy
+
             - name: upload-dist
+              id: upload-dist
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: dist-${{ matrix.target || 'default' }}

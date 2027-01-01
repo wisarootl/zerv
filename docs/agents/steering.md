@@ -29,7 +29,7 @@ A Steering file directs an agent's work in this repo: `AGENTS.md`, which every c
 
 ## Running a retro
 
-A retro runs at 15 debriefs, or when the maintainer asks.
+A retro runs when the maintainer asks.
 
 - **Last retro**: `retro-last.md`, in `.tracker/state/`, holds one line, `Last retro: <YYYY-MM-DD HH:MM> <UTC offset>`, and every step that works from the last retro reads it; a missing file means no retro yet. At Close, write this retro's time there and commit it with the Close commit. Beside it in `.tracker/state/`, `retro-fixes.md` holds one line per fix and `retro-scorecard.md` one row per retro.
 - **Fix held**: first, mark each line of `retro-fixes.md` held or broken by its check, leaving the speed fixes to the Speed step; delete a held line. A broken one is a returning problem. Each approved fix gets a line: its number, the fix and how the next retro sees it held.

@@ -1,5 +1,7 @@
 import io
 import json
+import shlex
+import shutil
 import subprocess
 import tarfile
 import urllib.error
@@ -35,6 +37,16 @@ PLATFORMS = [
     "@wisl/zerv-win32-x64",
     "@wisl/zerv-win32-arm64",
 ]
+PLATFORM_OF_TARGET = {
+    "x86_64-unknown-linux-gnu": "@wisl/zerv-linux-x64",
+    "aarch64-unknown-linux-gnu": "@wisl/zerv-linux-arm64",
+    "x86_64-unknown-linux-musl": "@wisl/zerv-linux-x64-musl",
+    "aarch64-unknown-linux-musl": "@wisl/zerv-linux-arm64-musl",
+    "x86_64-apple-darwin": "@wisl/zerv-darwin-x64",
+    "aarch64-apple-darwin": "@wisl/zerv-darwin-arm64",
+    "x86_64-pc-windows-msvc": "@wisl/zerv-win32-x64",
+    "aarch64-pc-windows-msvc": "@wisl/zerv-win32-arm64",
+}
 _MANIFESTS = {
     "rust/Cargo.toml": '[package]\nname = "zerv"\nversion = "1.2.3"\n',
     "pyproject.toml": '[tool.uv]\npackage = false\n\n[tool.uv.workspace]\nmembers = ["python"]\n',
@@ -93,6 +105,8 @@ class FakeNpm:
 
     def run(self, ctx: Context, cmd: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
         args = cmd.split() if isinstance(cmd, str) else [str(part) for part in cmd]
+        env = kwargs.get("env") or {}
+        args = [env.get(arg.strip('"').removeprefix("$"), arg) for arg in args]
         self.commands.append(args)
         # dry_run=False runs a read-only command even in a dry run
         if ctx.obj.dry_run and kwargs.get("dry_run") is not False:
@@ -102,7 +116,7 @@ class FakeNpm:
             case ["npm", "--version"]:
                 return self._done(args, f"{self.cli_version}\n")
             case ["node", script, *rest] if script.endswith("platform-packages.ts"):
-                self._platform_packages(dict(zip(rest[::2], rest[1::2], strict=True)))
+                self._platform_packages(rest)
             case ["npm", "pack", "--json", "--pack-destination", out, *dirs]:
                 return self._done(args, json.dumps([self._pack(cwd / d, cwd / out) for d in dirs]))
             case ["npm", "view", spec, "version", *_]:
@@ -147,9 +161,14 @@ class FakeNpm:
         return subprocess.CompletedProcess(args=args, returncode=code, stdout=stdout, stderr=stderr)
 
     @staticmethod
-    def _platform_packages(options: dict[str, str]) -> None:
+    def _platform_packages(args: list[str]) -> None:
+        pairs = list(zip(args[::2], args[1::2], strict=True))
+        options = dict(pairs)
         out, version = Path(options["--out"]), options["--version"]
-        for name in PLATFORMS:
+        for target in [value for name, value in pairs if name == "--target"]:
+            suffix = ".exe" if "windows" in target else ""
+            assert (Path(options["--binaries"]) / f"zerv-{target}{suffix}").is_file()
+            name = PLATFORM_OF_TARGET[target]
             _write_json(
                 out / name.split("/")[1] / "package.json", {"name": name, "version": version}
             )
@@ -203,9 +222,9 @@ class FakeNpm:
         return self._done(args)
 
 
-def _fake_wheel(dist: Path, binary: str) -> None:
+def _fake_wheel(dist: Path, binary: str, platform: str = "any") -> None:
     dist.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(dist / "zerv_version-1.2.3-py3-none-any.whl", "w") as wheel:
+    with zipfile.ZipFile(dist / f"zerv_version-1.2.3-py3-none-{platform}.whl", "w") as wheel:
         wheel.writestr(f"zerv_version-1.2.3.data/scripts/{binary}", "binary")
 
 
@@ -260,7 +279,8 @@ def _output(capsys: pytest.CaptureFixture[str]) -> list[str]:
 
 
 def _dry_run_publishes(capsys: pytest.CaptureFixture[str]) -> list[tuple[str, str]]:
-    commands = [line.split() for line in _output(capsys) if line.startswith("  npm publish ")]
+    lines = [line for line in _output(capsys) if line.startswith("  npm publish ")]
+    commands = [shlex.split(line) for line in lines]
     return [(Path(args[2]).name, args[args.index("--tag") + 1]) for args in commands]
 
 
@@ -427,6 +447,66 @@ def outside_github_actions(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(bake_settings, "github_actions", False)
 
 
+class TestBuildLegPack:
+    @pytest.fixture
+    def leg(self, project: Path) -> Path:
+        shutil.rmtree(project / "artifacts")
+        return project / "dist"
+
+    @staticmethod
+    def _staged(project: Path) -> list[str]:
+        staged = (project / "dist" / "npm").rglob("*.tgz")
+        return sorted(path.relative_to(project / "dist" / "npm").as_posix() for path in staged)
+
+    @pytest.mark.parametrize(
+        ("platform", "package"),
+        [
+            ("manylinux_2_17_x86_64.manylinux2014_x86_64", "wisl-zerv-linux-x64"),
+            ("manylinux_2_17_aarch64.manylinux2014_aarch64", "wisl-zerv-linux-arm64"),
+            ("musllinux_1_2_x86_64", "wisl-zerv-linux-x64-musl"),
+            ("musllinux_1_2_aarch64", "wisl-zerv-linux-arm64-musl"),
+            ("macosx_10_12_x86_64", "wisl-zerv-darwin-x64"),
+            ("macosx_11_0_arm64", "wisl-zerv-darwin-arm64"),
+            ("win_amd64", "wisl-zerv-win32-x64"),
+            ("win_arm64", "wisl-zerv-win32-arm64"),
+        ],
+    )
+    def test_packs_its_own_platform_package_and_the_main_package(
+        self, project: Path, leg: Path, npm: FakeNpm, platform: str, package: str
+    ) -> None:
+        _fake_wheel(leg, "zerv.exe" if platform.startswith("win") else "zerv", platform)
+
+        _deploy(project, "1.2.3-rc.1", registry="npm", tier=["pre-deploy"])
+
+        assert self._staged(project) == [
+            f"01/{package}-1.2.3-rc.1.tgz",
+            f"02/{MAIN}-1.2.3-rc.1.tgz",
+        ]
+        assert npm.attempts == []
+
+    def test_fails_without_a_wheel(self, project: Path, leg: Path, npm: FakeNpm) -> None:
+        leg.mkdir()
+
+        with pytest.raises(typer.Exit):
+            _deploy(project, "1.2.3-rc.1", registry="npm", tier=["pre-deploy"])
+
+        assert self._staged(project) == []
+        assert not [cmd for cmd in npm.commands if cmd[:2] == ["npm", "pack"]]
+
+    @pytest.mark.usefixtures("npm")
+    @pytest.mark.parametrize("platform", ["any", "manylinux_2_17_s390x", "freebsd_14_x86_64"])
+    def test_fails_when_the_wheel_is_for_no_build_target(
+        self, project: Path, leg: Path, capsys: pytest.CaptureFixture[str], platform: str
+    ) -> None:
+        _fake_wheel(leg, "zerv", platform)
+
+        with pytest.raises(typer.Exit):
+            _deploy(project, "1.2.3-rc.1", registry="npm", tier=["pre-deploy"])
+
+        assert self._staged(project) == []
+        assert platform in "".join(_output(capsys))
+
+
 class TestNpmDeploy:
     def test_a_dry_run_prints_the_nine_publishes_in_phase_order_and_uploads_nothing(
         self, project: Path, npm: FakeNpm, capsys: pytest.CaptureFixture[str]
@@ -532,13 +612,12 @@ class TestNpmDeploy:
         assert any("E503" in line for line in _output(capsys))
 
     @pytest.mark.usefixtures("in_github_actions", "on_a_pull_request")
-    def test_refuses_a_latest_publish_on_a_pull_request_before_packing(
+    def test_refuses_a_latest_publish_on_a_pull_request(
         self, project: Path, npm: FakeNpm, capsys: pytest.CaptureFixture[str]
     ) -> None:
         with pytest.raises(typer.Exit):
             _deploy(project, "1.2.3", registry="npm")
 
-        assert not [cmd for cmd in npm.commands if cmd[:2] == ["npm", "pack"]]
         assert npm.uploads == []
         assert any("latest" in line and "pull_request" in line for line in _output(capsys))
 
