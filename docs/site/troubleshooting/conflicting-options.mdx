@@ -5,7 +5,7 @@ description: "zerv error: Conflicting options — two flags that cannot combine,
 ---
 
 ```
-Error: Conflicting options: Cannot use --output-template with --output-prefix. ...
+error: Conflicting options: Cannot use --output-template with --output-prefix. ...
 ```
 
 Two flags that say incompatible things about the same output. zerv refuses the combination
@@ -15,7 +15,7 @@ rather than guessing which one wins.
 
 ```bash
 zerv render "1.2.3" --output-template "v{{major}}" --output-prefix "v"
-# Error: Conflicting options: Cannot use --output-template with --output-prefix. ...
+# error: Conflicting options: Cannot use --output-template with --output-prefix. ...
 ```
 
 {/* Corresponding test: rust/tests/integration_tests/docs/troubleshooting.rs:test_troubleshooting_conflicting_options_message */}

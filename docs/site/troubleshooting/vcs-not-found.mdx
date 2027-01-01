@@ -5,7 +5,7 @@ description: "zerv error: VCS not found: Not in a git repository. zerv ran outsi
 ---
 
 ```
-Error: VCS not found: Not in a git repository (--source git). Use --source stdin to read piped Zerv RON.
+error: VCS not found: Not in a git repository (--source git). Use --source stdin to read piped Zerv RON.
 ```
 
 zerv could not find a Git repository at — or above — the working directory. It walks parent
@@ -15,7 +15,7 @@ directories looking for a repository, and this error means the walk came up empt
 
 ```bash
 zerv version --source git
-# Error: VCS not found: Not in a git repository (--source git). Use --source stdin to read piped Zerv RON.
+# error: VCS not found: Not in a git repository (--source git). Use --source stdin to read piped Zerv RON.
 ```
 
 {/* Corresponding test: rust/tests/integration_tests/version/main/sources/git.rs:test_git_source_not_a_git_repo */}

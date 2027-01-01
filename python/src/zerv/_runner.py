@@ -73,7 +73,8 @@ def _run_zerv_command(
         capture_output=True,
         text=True,
         check=False,
-        env={**os.environ, ERROR_FORMAT_ENV: ERROR_FORMAT_JSON},
+        # NO_COLOR beats an inherited CLICOLOR_FORCE: callers get text without escape codes
+        env={**os.environ, ERROR_FORMAT_ENV: ERROR_FORMAT_JSON, "NO_COLOR": "1"},
     )
     if forward_logs:
         sys.stderr.write(strip_error_line(result.stderr))

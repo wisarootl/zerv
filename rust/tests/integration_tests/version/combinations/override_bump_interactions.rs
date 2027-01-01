@@ -369,7 +369,7 @@ mod schema_override_bump_combinations {
         );
 
         assert!(
-                result.contains("Error: Override specification 'not_a_number' requires explicit value (use index=value format)")
+                result.contains("error: Override specification 'not_a_number' requires explicit value (use index=value format)")
                 && result.contains("build: []")
             );
     }
@@ -384,7 +384,7 @@ mod schema_override_bump_combinations {
         );
 
         assert!(
-            result.contains("Error: Invalid tilde index: '~abc' is not a valid number")
+            result.contains("error: Invalid tilde index: '~abc' is not a valid number")
                 && result.contains("build: []")
         );
     }

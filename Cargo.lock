@@ -1092,6 +1092,7 @@ dependencies = [
 name = "zerv"
 version = "0.0.0"
 dependencies = [
+ "anstream",
  "chrono",
  "clap",
  "ctor",

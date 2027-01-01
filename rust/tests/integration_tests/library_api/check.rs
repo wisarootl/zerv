@@ -47,7 +47,7 @@ fn check_error_matches_cli(#[case] version: &str, #[case] format: Option<CheckFo
     )
     .expect_err("library check must fail where the CLI does");
 
-    assert_eq!(format!("Error: {err}"), cli_stderr);
+    assert_eq!(format!("error: {err}"), cli_stderr);
 }
 
 #[test]

@@ -5,7 +5,7 @@ description: "zerv error: Unknown schema — the --schema preset name is typo'd 
 ---
 
 ```
-Error: Unknown schema: standard-bse
+error: Unknown schema: standard-bse
 ```
 
 The `--schema` value is not a built-in preset name. Preset names come from the built-in
@@ -16,7 +16,7 @@ list in the [schema system](/concepts/schema-system) — most often this error i
 
 ```bash
 zerv version --source none --tag-version 1.0.0 --schema standard-bse
-# Error: Unknown schema: standard-bse
+# error: Unknown schema: standard-bse
 ```
 
 {/* Corresponding test: rust/tests/integration_tests/docs/troubleshooting.rs:test_troubleshooting_unknown_schema_message */}

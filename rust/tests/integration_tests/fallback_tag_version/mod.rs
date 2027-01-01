@@ -67,7 +67,7 @@ mod untagged {
             .assert_failure();
         assert!(
             out.stderr()
-                .contains("Error: No version tags are reachable from HEAD"),
+                .contains("error: No version tags are reachable from HEAD"),
             "got: {}",
             out.stderr()
         );
@@ -395,7 +395,7 @@ mod shallow {
             .assert_failure();
         let stderr = out.stderr();
         assert!(
-            stderr.contains("Error: Shallow repository:") && stderr.contains("fetch-depth: 0"),
+            stderr.contains("error: Shallow repository:") && stderr.contains("fetch-depth: 0"),
             "expected a ShallowRepository refusal suggesting fetch-depth: 0, got: {stderr}"
         );
     }
@@ -412,7 +412,7 @@ mod shallow {
             .assert_failure();
         let stderr = out.stderr();
         assert!(
-            stderr.contains("Error: No version tags are reachable from HEAD")
+            stderr.contains("error: No version tags are reachable from HEAD")
                 && stderr.contains("shallow clone")
                 && stderr.contains("fetch-depth: 0"),
             "expected NoTagsFound with a shallow hint, got: {stderr}"
@@ -449,7 +449,7 @@ mod shallow {
             .args(["version", "--fallback-tag-version", "0.0.0"])
             .assert_failure();
         assert!(
-            out.stderr().contains("Error: Shallow repository:"),
+            out.stderr().contains("error: Shallow repository:"),
             "shallowness must be detected from a worktree, got: {}",
             out.stderr()
         );

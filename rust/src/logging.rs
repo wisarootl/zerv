@@ -4,6 +4,7 @@ use tracing_subscriber::{
     fmt,
 };
 
+use crate::cli::style::has_colour;
 use crate::config::EnvVars;
 
 /// Initialize logging based on --verbose flag and RUST_LOG environment variable
@@ -51,6 +52,7 @@ where
 {
     fmt()
         .with_writer(writer)
+        .with_ansi(has_colour(&std::io::stderr()))
         .with_env_filter(log_filter(verbose))
         .with_target(false)
         .compact()

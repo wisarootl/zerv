@@ -5,6 +5,7 @@ pub mod describe_args;
 pub mod flow;
 pub mod parser;
 pub mod render;
+pub(crate) mod style;
 pub mod utils;
 pub mod version;
 

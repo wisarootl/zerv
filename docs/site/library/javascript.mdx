@@ -116,7 +116,7 @@ const v = await render("1.2.3-alpha.1", { outputFormat: "pep440" })
 A failed call rejects (async) or throws (sync) a `ZervError`, a subclass of `Error`. Match on
 `error.kind`, the same kind the CLI writes with `ZERV_ERROR_FORMAT=json` (see
 [Error kinds](/cli/zerv#error-kinds)). `error.message` is the CLI error message without the
-`Error: ` prefix and may change between releases:
+`error: ` prefix and may change between releases:
 
 ```ts
 import { checkSync, ZervError } from "zerv-version"

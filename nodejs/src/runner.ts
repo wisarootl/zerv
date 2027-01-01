@@ -61,7 +61,8 @@ function forwardLogs(options: object, stderr: string): void {
 }
 
 function env(): NodeJS.ProcessEnv {
-    return { ...process.env, [ERROR_FORMAT_ENV]: ERROR_FORMAT_JSON }
+    // NO_COLOR beats an inherited CLICOLOR_FORCE: callers get text without escape codes
+    return { ...process.env, [ERROR_FORMAT_ENV]: ERROR_FORMAT_JSON, NO_COLOR: "1" }
 }
 
 // zerv can exit before the input is written; Windows reports that as EOF or EPIPE

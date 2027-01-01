@@ -113,7 +113,7 @@ mod directory_error_handling {
 
         let stderr = output.stderr();
         assert!(
-            stderr.contains("Error") && stderr.contains("VCS not found"),
+            stderr.contains("error: VCS not found"),
             "Should show VCS not found error when directory doesn't exist. Got: {stderr}"
         );
     }
@@ -128,7 +128,7 @@ mod directory_error_handling {
 
         let stderr = output.stderr();
         assert!(
-            stderr.contains("Error: VCS not found: Not in a git repository (--source git)"),
+            stderr.contains("error: VCS not found: Not in a git repository (--source git)"),
             "Should show proper error when directory exists but is not a git repo. Got: {stderr}"
         );
     }

@@ -12,7 +12,15 @@ use clap::{
 
 use crate::api::run_command;
 use crate::cli::describe_args::describe_args_json;
-use crate::cli::parser::Cli;
+use crate::cli::parser::{
+    Cli,
+    Commands,
+};
+use crate::cli::style::{
+    STYLES,
+    green_ticks,
+    has_colour,
+};
 use crate::config::EnvVars;
 use crate::error::{
     ZervError,
@@ -27,13 +35,14 @@ pub fn run_with_args<W: Write>(
     args: Vec<String>,
     writer: W,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    run_with_stdin(args, writer, read_piped_stdin)
+    run_with_stdin(args, writer, read_piped_stdin, false)
 }
 
 fn run_with_stdin<W: Write>(
     args: Vec<String>,
     mut writer: W,
     read_stdin: impl FnOnce() -> Result<Option<String>, ZervError>,
+    colour: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // Hand-parse to retain ArgMatches — the merge layer reads value_source to
     // tell CLI flags from clap defaults.
@@ -53,7 +62,12 @@ fn run_with_stdin<W: Write>(
     let Some(command) = cli.command else {
         return Err(Box::new(NoSubcommand));
     };
-    let output = run_command(command, &matches, read_stdin)?;
+    let is_check = matches!(command, Commands::Check(_));
+    let mut output = run_command(command, &matches, read_stdin)?;
+    // Only check's report: the other commands print values that scripts read
+    if is_check && colour {
+        output = green_ticks(&output);
+    }
     writeln!(writer, "{output}")?;
     Ok(())
 }
@@ -81,7 +95,9 @@ fn read_piped_stdin() -> Result<Option<String>, ZervError> {
 
 pub fn run() -> i32 {
     let args: Vec<String> = std::env::args().collect();
-    if let Err(e) = run_with_args(args, std::io::stdout()) {
+    let stdout = std::io::stdout();
+    let colour = has_colour(&stdout);
+    if let Err(e) = run_with_stdin(args, stdout, read_piped_stdin, colour) {
         if e.downcast_ref::<NoSubcommand>().is_some() {
             let mut cmd = Cli::command();
             cmd.print_long_help().unwrap_or_default();
@@ -104,7 +120,8 @@ pub fn run() -> i32 {
             let (kind, message) = json_error_fields(e.as_ref());
             eprintln!("{}", json_error_line(kind, &message));
         } else {
-            eprintln!("Error: {e}");
+            let error = STYLES.get_error();
+            anstream::eprintln!("{error}error:{error:#} {e}");
         }
         return 1;
     }
@@ -137,7 +154,12 @@ mod tests {
         args: Vec<String>,
         writer: W,
     ) -> Result<(), Box<dyn std::error::Error>> {
-        run_with_stdin(args, writer, || panic!("stdin read without being asked"))
+        run_with_stdin(
+            args,
+            writer,
+            || panic!("stdin read without being asked"),
+            false,
+        )
     }
 
     #[test]

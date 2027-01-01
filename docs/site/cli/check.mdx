@@ -28,7 +28,7 @@ zerv check --format pep440 1.0.0-alpha.2.post.5.dev.3+something.complex
 
 # Invalid version handling (fails with exit code 1)
 zerv check --format semver invalid
-# → Error: Invalid version: invalid - Invalid SemVer format
+# → error: Invalid version: invalid - Invalid SemVer format
 
 # Auto-detect and validate multiple formats
 zerv check 2.1.0-beta.1

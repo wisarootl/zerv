@@ -124,7 +124,7 @@ mod plain_mode {
             .assert_failure();
         assert_eq!(
             output.stderr().trim(),
-            "Error: VCS not found: Not in a git repository (--source git). Use --source stdin to read piped Zerv RON."
+            "error: VCS not found: Not in a git repository (--source git). Use --source stdin to read piped Zerv RON."
         );
     }
 
@@ -136,7 +136,7 @@ mod plain_mode {
             .assert_failure();
         assert_eq!(
             output.stderr().trim(),
-            "Error: Invalid argument: hash-branch-len must be between 1 and 10, got 0"
+            "error: Invalid argument: hash-branch-len must be between 1 and 10, got 0"
         );
     }
 }
