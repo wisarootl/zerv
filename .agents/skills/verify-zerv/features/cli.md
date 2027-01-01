@@ -73,6 +73,35 @@ unfed zerv check 1.2.3
 
 Pass: exit 0. `exit 124: <command>` in the output is a hang: `timeout` stopped a command that was waiting on the pipe, and the helper then stopped the block (exit 143), since `test "$(...)"` drops the exit code of the command inside.
 
+Colour, on a terminal and in a pipe. `env.sh` sets `NO_COLOR`, so each line that wants colour removes it:
+
+```bash
+. "$RUN/env.sh"
+esc="$(printf '\033[')"
+cat >"$RUN/on-terminal.py" <<'PY'
+import os, subprocess, sys
+
+ours, theirs = os.openpty()
+subprocess.Popen(sys.argv[1:], stdin=theirs, stdout=theirs, stderr=theirs)
+os.close(theirs)
+try:
+    while chunk := os.read(ours, 4096):
+        sys.stdout.buffer.write(chunk)
+except OSError:
+    pass
+PY
+on_terminal() { env -u NO_COLOR TERM=xterm timeout 60 python3 "$RUN/on-terminal.py" "$@"; }
+in_pipe() { env -u NO_COLOR TERM=xterm "$@" 2>&1 || true; }
+for c in "--help" "check 1.2.3" "nonsense"; do
+    on_terminal zerv $c | grep -qF "$esc" || { echo "no colour on a terminal: $c" >&2; exit 1; }
+    if in_pipe zerv $c | grep -F "$esc"; then echo "colour in a pipe: $c" >&2; exit 1; fi
+done
+if on_terminal env NO_COLOR=1 zerv --help | grep -F "$esc"; then echo "NO_COLOR ignored" >&2; exit 1; fi
+test "$(on_terminal zerv render 1.2.3 | tr -d '\r')" = 1.2.3
+```
+
+Pass: exit 0. Help, errors and the marks of `check` have colour on a terminal only, and a version never has any.
+
 ## Gotchas
 
 - `zerv` reads stdin only when the source is `stdin`: a pipe into it without `--source stdin` is ignored, and the version comes from git.
