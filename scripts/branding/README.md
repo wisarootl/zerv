@@ -2,15 +2,15 @@
 
 Tooling that generates the brand assets (mark, wordmark, lockup, favicons, OG card). Design decisions — colors, mark geometry, tagline, constants — live in [`BRAND.md`](./BRAND.md). Outputs are committed to `docs/site/img/brand/`. Regenerate only when a design constant changes, then copy the files over.
 
-[`gen_mark.py`](./gen_mark.py) is the single source of truth for the mark's geometry. It writes the big mark, `.cache/zerv-mark.svg`, and the small icons' drawings, `.cache/mark-*.svg`. The other generators read those files. Only `zerv-mark.svg` is committed, at `docs/site/img/brand/zerv-mark.svg`.
+[`gen_mark.py`](./gen_mark.py) is the single source of truth for the mark's geometry. It writes the big mark, `.cache/zerv-mark.svg`, and the drawings for small sizes, `.cache/mark-*.svg`. The other generators read those files. Only `zerv-mark.svg` is committed, at `docs/site/img/brand/zerv-mark.svg`.
 
 ## Files
 
 | File              | Produces                                                                                                                               |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `gen_mark.py`     | `zerv-mark.svg` and the small icons' drawings (stdlib only)                                                                            |
+| `gen_mark.py`     | `zerv-mark.svg` and the drawings for small sizes (stdlib only)                                                                         |
 | `gen_wordmark.py` | `zerv-wordmark.svg`, `zerv-wordmark-dark.svg`                                                                                          |
-| `gen_lockup.py`   | `zerv-lockup.svg`, `zerv-lockup-dark.svg` (reads the seed mark)                                                                        |
+| `gen_lockup.py`   | `zerv-lockup.svg`, `zerv-lockup-dark.svg`, and `zerv-lockup-small.svg`, `zerv-lockup-small-dark.svg` for the docs navbar               |
 | `gen_favicons.py` | `favicon.ico` (16, 24, 32, 48), `favicon-{16,24,32,48,64,96,128}.png`, `apple-touch-icon.png` (dark square), `zerv-mark-{256,512}.png` |
 | `gen_og.py`       | `og-card-light.png`, `og-card-dark.png` (1200×630, brand surfaces + lockup + Sora tagline)                                             |
 

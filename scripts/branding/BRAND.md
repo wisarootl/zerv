@@ -10,11 +10,11 @@ The mark is a lightning bolt that reads as a `Z`, leaning left. Every arm runs o
 
 The thin tail beside each arm cannot be drawn at icon sizes, so the mark has three drawings (picked 2027-01-02):
 
-| Drawing | Used at                                                                    | Tail                                                         |
-| ------- | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Edge    | the mark, lockups, OG card, 180px touch icon, 256px and 512px PNGs         | a thin line with a wide gap beside it                        |
-| Crease  | 64px, 96px and 128px PNG files, one outline per size                       | thicker as the icon shrinks, so the gap becomes a narrow cut |
-| Bolt    | 16px, 24px, 32px and 48px icons, one outline with extra thickness per size | joined to the center bar, with no gap                        |
+| Drawing | Used at                                                                | Tail                                                         |
+| ------- | ---------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Edge    | the mark, big lockups, OG card, 180px touch icon, 256px and 512px PNGs | a thin line with a wide gap beside it                        |
+| Crease  | 64px, 96px and 128px PNG files, one outline per size                   | thicker as the icon shrinks, so the gap becomes a narrow cut |
+| Bolt    | small lockups, and 16px to 48px icons with extra thickness per size    | joined to the center bar, with no gap                        |
 
 - Each drawing is one continuous outline of straight edges and circular arcs. The bottom half is the top half turned 180° about the center `128 128`
 - The outer tips and the line of the tail's outer edge stay the same in every drawing. Every tip stays sharp at every size
@@ -71,12 +71,13 @@ Card stays tool-rival-free; metadata carries the semantic-release keyword as par
 ## Design constants
 
 - Lockup: mark ink height = 1.65 × text ink height, gap = 0.22 × mark height, mark optically centered on x-height midline (ratio picked on cropped seed, screen v29)
+- Small lockup: the same layout with the plain Bolt, for heights of 48px and below, such as the docs navbar (28px)
 - Favicon: 512 grid, dark `#12212A` rounded square (rx 115), mark 355.3 units wide and centered, so it fills 69% of the square (picked screen v32)
 - Favicon thickness: the Bolt gets extra gold around its outline, as a share of the long stroke's width (22.2 units): 16px +45%, 24px +25%, 32px +15%, 48px +5%. The thickened Bolt is then scaled back to the plain mark's width. Crease and Edge get no extra thickness (picked 2027-01-02)
 - `favicon.ico` holds 16px, 24px, 32px and 48px only, because a host may shrink the largest entry for the small sizes. 64px, 96px and 128px are PNG files only
 - Apple-touch: the favicon square with Edge (rx 115 ≈ iOS corner mask, no extra headroom needed)
 - OG card: lockup 640w, tagline one line fit to 960w, gap 56 (tagline size picked screen v33)
-- Never shrink Edge or Crease to 48px or below: the gap beside the tail breaks up into specks. Use the favicon PNG of that size
+- Never shrink Edge or Crease to 48px or below, because the gap beside the tail breaks up into specks. Use the favicon PNG of that size or the small lockup
 
 ## Asset usage
 

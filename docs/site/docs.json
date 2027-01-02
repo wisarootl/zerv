@@ -83,8 +83,8 @@
     },
     "favicon": "/img/brand/favicon.ico",
     "logo": {
-        "light": "/img/brand/zerv-lockup.svg",
-        "dark": "/img/brand/zerv-lockup-dark.svg"
+        "light": "/img/brand/zerv-lockup-small.svg",
+        "dark": "/img/brand/zerv-lockup-small-dark.svg"
     },
     "navbar": {
         "links": [

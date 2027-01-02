@@ -12,18 +12,16 @@ from pathlib import Path
 
 FILL = "#FBBF24"
 CACHE = Path(".cache")
-VIEW_BOX = "12 18 232 220"  # cropped tight to ink
+VIEW_BOX = "12 18 232 220"
 WIDTH, HEIGHT = VIEW_BOX.split()[2:]
 CENTER = 128
 CORNER_R = 1.67
 TAIL_R = 1.0
 
-# (x, y) is the end of a straight edge, (x, y, r) the end of an arc of radius r.
 START = (14.34, 18.13)
 ARM_TIP = (12.59, 20.92, CORNER_R)
 BAR_TIP = [(13.43, 132.89), (12.99, 136.06, CORNER_R)]
 
-# Tail tip (edge, then arc), root (tail meets arm), elbow (inner corner on the bar).
 TAILS = {
     "zerv-mark": [(114.87, 106.74), (117.10, 104.27, CORNER_R), (72.98, 61.66), (166.48, 111.38)],
     "mark-128": [(115.92, 107.62), (117.30, 106.19, TAIL_R), (81.10, 65.98), (160.56, 112.21)],

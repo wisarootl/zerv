@@ -21,7 +21,6 @@ CACHE = Path(".cache")
 DARK = "#12212A"
 GOLD = "#FBBF24"
 LONG_STROKE_WIDTH = 22.2
-# size: (drawing, extra thickness as a share of the long stroke's width)
 FAVICONS = {
     16: ("mark-bolt", 0.45),
     24: ("mark-bolt", 0.25),
@@ -35,7 +34,6 @@ ICO_SIZES = (16, 24, 32, 48)
 APPLE_TOUCH = 180
 MARK_PNGS = (256, 512)
 
-# 512 design grid: ink-tight mark centered
 CANVAS = 512
 MARK_WIDTH = 355.3
 RX = 115  # matches iOS corner mask, no extra headroom needed
