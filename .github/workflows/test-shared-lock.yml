@@ -37,7 +37,12 @@ run-name: ${{ inputs.subject && format('test-shared-lock {0}', inputs.subject) |
 # was dispatch-only when the #297 poll rewrite shipped, and no test objected
 # to a change that broke a production caller within hours.
 #
-# Waits allow 30 minutes per runner they depend on; loops poll every 60s, as GITHUB_TOKEN gets about 1,000 requests an hour per repo.
+# Waits allow 30 minutes per runner they depend on. The long harness loops poll every
+# 60s, as GITHUB_TOKEN gets about 1,000 requests an hour per repo; the long
+# lock waits poll every 20s.
+#
+# Never use "Re-run failed jobs": it fails, or passes without testing, as summary
+# deleted the seeded branches. Re-run all jobs instead.
 #
 # The queue state log lives on a throwaway bed branch, deleted per run.
 # Safe to cancel: reset (first job) and the always() summary cleanup cancel
@@ -1053,7 +1058,7 @@ jobs:
         if: ${{ inputs.subject == '' }}
         needs: bed-setup
         runs-on: ubuntu-latest
-        timeout-minutes: 255
+        timeout-minutes: 285
         env:
             GH_TOKEN: ${{ github.token }}
         steps:
@@ -1097,8 +1102,8 @@ jobs:
                   : "${SINCE:?bed-setup did not publish its start time}"
                   declare -A LASTTRY
                   RUNS="[]"
-                  # 240 minutes: the subjects run in turn, and each of their jobs may wait for a runner.
-                  DEADLINE=$((SECONDS + 14400))
+                  # 270 minutes, as up to 8 jobs wait for a runner one after the other (a cancelled subject runs again).
+                  DEADLINE=$((SECONDS + 16200))
                   while [ "$SECONDS" -lt "$DEADLINE" ]; do
                       # A failed listing must not read as "no runs", or every
                       # in-flight subject would be dispatched again.
@@ -1112,7 +1117,7 @@ jobs:
                       for N in 1 2 3; do
                           case "$(subject_status "$RUNS" "$N")" in
                               success) ;;
-                              # A failed run can be a real lock failure: stop and report it below, never retry.
+                              # Never retry a failed run, as it can be a real lock failure. It is reported below.
                               failed)
                                   SETTLED=1
                                   break
@@ -1461,7 +1466,17 @@ jobs:
         permissions:
             contents: write # create and delete the lock branches of the tests
         if: ${{ inputs.subject == '' }}
-        needs: [expected-fails, xref-contention, t2-assert, t5-assert, assert-a, assert-c, assert-d]
+        needs:
+            [
+                expected-fails,
+                unlock-negatives,
+                xref-contention,
+                t2-assert,
+                t5-assert,
+                assert-a,
+                assert-c,
+                assert-d,
+            ]
         runs-on: ubuntu-latest
         timeout-minutes: 10
         env:
