@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "repo": "wislertt/zerv",
+  "unit": "default",
+  "env": "test-pypi",
+  "version": "1.0.12-beta.2.post.9",
+  "sha": "3fa7ab1d69b1f05262edfdc9bad08ec961455936",
+  "ref": "refs/pull/388/merge",
+  "event_name": "pull_request",
+  "from_pull_request": true,
+  "kind": "check-passed",
+  "time": "2027-01-02T15:47:42Z",
+  "run_id": "53314648861",
+  "run_attempt": "3",
+  "run_url": "https://github.com/wislertt/zerv/actions/runs/53314648861",
+  "production": false,
+  "range_start": null,
+  "fixes": [],
+  "changes": [],
+  "lead_time_source": "none",
+  "source": "github-actions",
+  "dirty": false,
+  "checks": [
+    "registry-has-version"
+  ],
+  "failed_checks": []
+}
