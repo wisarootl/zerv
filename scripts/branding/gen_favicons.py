@@ -1,36 +1,49 @@
-"""Generate favicons + standalone mark PNGs from the generated mark
-(.cache/zerv-mark.svg, written by gen_mark.py; run it first).
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pillow==13.0.0", "resvg-py==0.6.0"]
+# ///
+"""Generate favicons + standalone mark PNGs from the generated drawings
+(.cache/*.svg, written by gen_mark.py; run it first).
 
-favicon = dark rounded square + pale-gold mark, drawn thicker the smaller the
-icon is, so its thin strokes still read at 16px.
-Run: plain python3 + rsvg-convert + magick. No font dependency.
+favicon = dark rounded square + pale-gold mark. Each small size has its own
+drawing, and the smallest ones are also drawn thicker.
+Run: uv run gen_favicons.py
 """
 
 import re
-import subprocess
 from pathlib import Path
+
+import resvg_py  # ty: ignore[import-not-found]  # deptry: ignore[DEP001]
+from PIL import Image  # ty: ignore[import-not-found]  # deptry: ignore[DEP001]
 
 CACHE = Path(".cache")
 
 DARK = "#12212A"
 GOLD = "#FBBF24"
-LONG_STROKE_WIDTH = 40
-EXTRA_THICKNESS = {16: 0.90, 24: 0.45, 32: 0.25, 48: 0.10}
+LONG_STROKE_WIDTH = 22.2
+FAVICONS = {
+    16: ("mark-bolt", 0.45),
+    24: ("mark-bolt", 0.25),
+    32: ("mark-bolt", 0.15),
+    48: ("mark-bolt", 0.05),
+    64: ("mark-64", 0),
+    96: ("mark-96", 0),
+    128: ("mark-128", 0),
+}
+ICO_SIZES = (16, 24, 32, 48)
 APPLE_TOUCH = 180
 MARK_PNGS = (256, 512)
 
-# 512 design grid: ink-tight mark scaled 0.85 centered, corners keep rx 115
-MARK_SCALE = 0.85
 CANVAS = 512
-RX = 115
-APPLE_SCALE = 0.85  # rx 115 matches iOS corner mask, no extra headroom needed
+MARK_WIDTH = 355.3
+RX = 115  # matches iOS corner mask, no extra headroom needed
 
 
-def mark_path():
-    src = Path(CACHE / "zerv-mark.svg").read_text()
+def mark_path(drawing="zerv-mark"):
+    src = Path(CACHE / f"{drawing}.svg").read_text()
     m = re.search(r'viewBox="([-\d. ]+)"', src)
     if m is None:
-        raise ValueError("viewBox not found in .cache/zerv-mark.svg")
+        raise ValueError(f"viewBox not found in .cache/{drawing}.svg")
     vb = m.group(1)
     vw, vh = float(vb.split()[2]), float(vb.split()[3])
     inner = src[src.index("<g") : src.rindex("</svg>")].rstrip()
@@ -41,21 +54,22 @@ def thicken(vb, inner, extra):
     x, y, w, h = map(float, vb.split())
     grow = LONG_STROKE_WIDTH * extra
     outlined = f'<g stroke="{GOLD}" stroke-width="{grow:g}" stroke-linejoin="round">\n{inner}\n</g>'
-    return f"{x - grow / 2:g} {y - grow / 2:g} {w + grow:g} {h + grow:g}", outlined
+    vb = f"{x - grow / 2:g} {y - grow / 2:g} {w + grow:g} {h + grow:g}"
+    return vb, w + grow, h + grow, outlined
 
 
-def square_svg(mark_scale, extra=0.0):
-    vb, vw, vh, inner = mark_path()
+def square_svg(drawing="zerv-mark", extra=0.0):
+    vb, vw, vh, inner = mark_path(drawing)
     if extra:
-        vb, inner = thicken(vb, inner, extra)
-    w = vw * mark_scale
-    h = vh * mark_scale
+        vb, vw, vh, inner = thicken(vb, inner, extra)
+    w = MARK_WIDTH
+    h = vh * w / vw
     x = (CANVAS - w) / 2
     y = (CANVAS - h) / 2
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {CANVAS} {CANVAS}">\n'
         f'  <rect width="{CANVAS}" height="{CANVAS}" rx="{RX}" fill="{DARK}"/>\n'
-        f'  <svg x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" viewBox="{vb}">\n'
+        f'  <svg x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" viewBox="{vb}">\n'
         f"{inner}\n"
         "  </svg>\n"
         "</svg>\n"
@@ -77,28 +91,22 @@ def mark_only_svg(size):
     )
 
 
-def rsvg(svg, out, width):
-    subprocess.run(
-        ["rsvg-convert", "-w", str(width), "-h", str(width), "-o", str(out)],
-        input=svg.encode(),
-        check=True,
-    )
+def render(svg, out, width):
+    out.write_bytes(resvg_py.svg_to_bytes(svg_string=svg, width=width, height=width))
     print(f"wrote {out} ({width}x{width})")
 
 
 def main():
     CACHE.mkdir(exist_ok=True)
-    icons = {s: CACHE / f"favicon-{s}.png" for s in EXTRA_THICKNESS}
-    for s, extra in EXTRA_THICKNESS.items():
-        rsvg(square_svg(MARK_SCALE, extra), icons[s], s)
-    rsvg(square_svg(APPLE_SCALE), CACHE / "apple-touch-icon.png", APPLE_TOUCH)
-    subprocess.run(
-        ["magick", *map(str, icons.values()), str(CACHE / "favicon.ico")],
-        check=True,
-    )
+    icons = {s: CACHE / f"favicon-{s}.png" for s in FAVICONS}
+    for s, (drawing, extra) in FAVICONS.items():
+        render(square_svg(drawing, extra), icons[s], s)
+    render(square_svg(), CACHE / "apple-touch-icon.png", APPLE_TOUCH)
+    *smaller, largest = [Image.open(icons[s]) for s in ICO_SIZES]
+    largest.save(CACHE / "favicon.ico", sizes=[(s, s) for s in ICO_SIZES], append_images=smaller)
     print(f"wrote {CACHE / 'favicon.ico'}")
     for s in MARK_PNGS:
-        rsvg(mark_only_svg(s), CACHE / f"zerv-mark-{s}.png", s)
+        render(mark_only_svg(s), CACHE / f"zerv-mark-{s}.png", s)
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for 
 exclude-newer-span = "P1D"
 
 [options.exclude-newer-package]
-bakefile = "2027-01-01T16:50:00Z"
+bakefile = "2027-01-02T11:54:05Z"
 
 [manifest]
 members = [
@@ -50,7 +50,7 @@ wheels = [
 
 [[package]]
 name = "bakefile"
-version = "0.0.162"
+version = "0.0.165"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "beautysh" },
@@ -65,9 +65,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "uv" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0f/40/e018c9013b36b497fd2ac8deca341f8053952b72cbf64e40d774b13759bf/bakefile-0.0.162.tar.gz", hash = "sha256:566b533a0878e2e9f5ffb2a0af2ec871ad3f766370489e67f45d659a4f2f207b", size = 481387, upload-time = "2027-01-01T16:48:11.294Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/01/9c/6def4df5adb30835b9396fa8d76f2e8217f99c75911bc6353a8f70a8afcc/bakefile-0.0.165.tar.gz", hash = "sha256:6b13bf78ba3813104f430e97a641365f6ca320a0a06f56e50859e06cbfafdd52", size = 495304, upload-time = "2027-01-02T11:52:17.771Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0e/ad/30680072bae8bc70e0b81d79211c55efa67ff7256145346a27d8c7910bf2/bakefile-0.0.162-py3-none-any.whl", hash = "sha256:f1db9974cfe18634fdd019c308521977d6893fee83e39e38fb4c4fcb09ae91ba", size = 534083, upload-time = "2027-01-01T16:48:09.683Z" },
+    { url = "https://files.pythonhosted.org/packages/00/cc/4a4e9f2452b8a9b929bdb0d4ff2358fe4e755eb90fc258fafa69f48ee5a0/bakefile-0.0.165-py3-none-any.whl", hash = "sha256:536518154c0865e50d4201941c86159f11650a07573ac300274029a6a5223921", size = 545222, upload-time = "2027-01-02T11:52:16.568Z" },
 ]
 
 [[package]]
@@ -1389,7 +1389,7 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "bakefile", specifier = "==0.0.162" },
+    { name = "bakefile", specifier = "==0.0.165" },
     { name = "deptry", specifier = ">=0.24.0" },
     { name = "fonttools", specifier = ">=4.5.0" },
     { name = "keyring", specifier = ">=25.7.0" },

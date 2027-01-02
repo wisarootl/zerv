@@ -206,7 +206,7 @@ jobs:
         defaults:
             run:
                 shell: bash
-        steps: &deploy-steps
+        steps:
             - name: checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -329,7 +329,58 @@ jobs:
         defaults:
             run:
                 shell: bash
-        steps: *deploy-steps
+        steps:
+            - name: checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  filter: blob:none
+                  persist-credentials: true # git fetches old files on demand; a real deploy pushes its events
+
+            - name: setup-mise
+              uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+              with:
+                  cache: false # no cache beside a token that may hold contents: write
+
+            - name: install-dependencies
+              run: |
+                  bun install --frozen-lockfile --cwd nodejs --ignore-scripts
+                  uv sync --all-extras --all-groups --frozen --all-packages
+
+            - name: setup-path
+              run: echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+
+            - name: download-dist
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  artifact-ids: ${{ needs.build.outputs.dist_artifact_ids }}
+                  path: ${{ runner.temp }}/dist/
+
+            - name: check-dist
+              env:
+                  ARTIFACT_IDS: ${{ needs.build.outputs.dist_artifact_ids }}
+                  DOWNLOADED: ${{ runner.temp }}/dist
+              run: |
+                  # download-artifact only warns when one of several artifacts is missing
+                  shopt -s nullglob
+                  read -ra ids <<< "${ARTIFACT_IDS//,/ }"
+                  folders=("$DOWNLOADED"/dist-*/)
+                  if [ "${#ids[@]}" -ne 8 ] || [ "${#folders[@]}" -ne 8 ]; then
+                      echo "::error::legs: 8, artifact IDs: ${#ids[@]}, downloads: ${#folders[@]}"
+                      exit 1
+                  fi
+                  mkdir -p dist
+                  for folder in "${folders[@]}"; do
+                      cp -R "$folder." dist/
+                  done
+
+            - name: post-deploy
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: bake deploy --registry "$REGISTRY" --version "$VERSION" --tier post-deploy
+
+            - name: check-deploy
+              run: bake check-deploy --registry "$REGISTRY" --version "$VERSION"
 
     deploy-github-release:
         name: deploy-github-release
@@ -494,7 +545,58 @@ jobs:
         defaults:
             run:
                 shell: bash
-        steps: *deploy-steps
+        steps:
+            - name: checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  filter: blob:none
+                  persist-credentials: true # git fetches old files on demand; a real deploy pushes its events
+
+            - name: setup-mise
+              uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+              with:
+                  cache: false # no cache beside a token that may hold contents: write
+
+            - name: install-dependencies
+              run: |
+                  bun install --frozen-lockfile --cwd nodejs --ignore-scripts
+                  uv sync --all-extras --all-groups --frozen --all-packages
+
+            - name: setup-path
+              run: echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+
+            - name: download-dist
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  artifact-ids: ${{ needs.build.outputs.dist_artifact_ids }}
+                  path: ${{ runner.temp }}/dist/
+
+            - name: check-dist
+              env:
+                  ARTIFACT_IDS: ${{ needs.build.outputs.dist_artifact_ids }}
+                  DOWNLOADED: ${{ runner.temp }}/dist
+              run: |
+                  # download-artifact only warns when one of several artifacts is missing
+                  shopt -s nullglob
+                  read -ra ids <<< "${ARTIFACT_IDS//,/ }"
+                  folders=("$DOWNLOADED"/dist-*/)
+                  if [ "${#ids[@]}" -ne 8 ] || [ "${#folders[@]}" -ne 8 ]; then
+                      echo "::error::legs: 8, artifact IDs: ${#ids[@]}, downloads: ${#folders[@]}"
+                      exit 1
+                  fi
+                  mkdir -p dist
+                  for folder in "${folders[@]}"; do
+                      cp -R "$folder." dist/
+                  done
+
+            - name: post-deploy
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: bake deploy --registry "$REGISTRY" --version "$VERSION" --tier post-deploy
+
+            - name: check-deploy
+              run: bake check-deploy --registry "$REGISTRY" --version "$VERSION"
 
     deploy-local-npm:
         name: deploy-local-npm
@@ -703,6 +805,57 @@ jobs:
         defaults:
             run:
                 shell: bash
-        steps: *deploy-steps
+        steps:
+            - name: checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  filter: blob:none
+                  persist-credentials: true # git fetches old files on demand; a real deploy pushes its events
+
+            - name: setup-mise
+              uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+              with:
+                  cache: false # no cache beside a token that may hold contents: write
+
+            - name: install-dependencies
+              run: |
+                  bun install --frozen-lockfile --cwd nodejs --ignore-scripts
+                  uv sync --all-extras --all-groups --frozen --all-packages
+
+            - name: setup-path
+              run: echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+
+            - name: download-dist
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  artifact-ids: ${{ needs.build.outputs.dist_artifact_ids }}
+                  path: ${{ runner.temp }}/dist/
+
+            - name: check-dist
+              env:
+                  ARTIFACT_IDS: ${{ needs.build.outputs.dist_artifact_ids }}
+                  DOWNLOADED: ${{ runner.temp }}/dist
+              run: |
+                  # download-artifact only warns when one of several artifacts is missing
+                  shopt -s nullglob
+                  read -ra ids <<< "${ARTIFACT_IDS//,/ }"
+                  folders=("$DOWNLOADED"/dist-*/)
+                  if [ "${#ids[@]}" -ne 8 ] || [ "${#folders[@]}" -ne 8 ]; then
+                      echo "::error::legs: 8, artifact IDs: ${#ids[@]}, downloads: ${#folders[@]}"
+                      exit 1
+                  fi
+                  mkdir -p dist
+                  for folder in "${folders[@]}"; do
+                      cp -R "$folder." dist/
+                  done
+
+            - name: post-deploy
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: bake deploy --registry "$REGISTRY" --version "$VERSION" --tier post-deploy
+
+            - name: check-deploy
+              run: bake check-deploy --registry "$REGISTRY" --version "$VERSION"
 
     # additional jobs

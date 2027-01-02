@@ -1,6 +1,7 @@
-"""Generate lockup: mark left + wordmark right, one SVG (light + dark).
+"""Generate lockups: mark left + wordmark right, big and small (light + dark).
 
 Mark embeds as nested <svg> scaled by viewBox; text reuses wordmark parts.
+Reads the drawings in .cache/ written by gen_mark.py; run it first.
 Run: uv run python3 gen_lockup.py
 """
 
@@ -10,25 +11,24 @@ from pathlib import Path
 
 from gen_wordmark import FONT, INK, INK_DARK, load, wordmark_parts
 
-MARK = ".cache/zerv-mark.svg"  # written by gen_mark.py; run it first
+DRAWINGS = {"": "zerv-mark", "-small": "mark-bolt"}
 MARK_TEXT_RATIO = 1.65  # mark ink height vs text ink height (viewBox cropped to ink)
 GAP_MARK_RATIO = 0.22  # gap vs mark height
 PAD = 2
 
 
-def mark_inner():
-    with open(MARK) as f:
-        src = f.read()
+def mark_inner(drawing):
+    src = Path(f".cache/{drawing}.svg").read_text()
     m = re.search(r'viewBox="([-\d. ]+)"', src)
     if m is None:
-        raise ValueError(f"viewBox not found in {MARK}")
+        raise ValueError(f"viewBox not found in .cache/{drawing}.svg")
     vb = m.group(1)
     vw, vh = float(vb.split()[2]), float(vb.split()[3])
     inner = src[src.index(">") + 1 : src.rindex("</svg>")].rstrip()
     return vb, vw, vh, inner
 
 
-def build(ink):
+def build(ink, drawing):
     font = load(*FONT)
     ds, boxes, xh = wordmark_parts(font)
     tx0 = min(b[0] for b in boxes)
@@ -39,7 +39,7 @@ def build(ink):
     text_h = ty1 - ty0
     mark_h = MARK_TEXT_RATIO * text_h
     gap = GAP_MARK_RATIO * mark_h
-    vb, mvw, mvh, inner = mark_inner()
+    vb, mvw, mvh, inner = mark_inner(drawing)
     mark_w = mvw * mark_h / mvh
 
     cy = -xh / 2  # optical center: x-height midline, baseline at y=0
@@ -68,11 +68,12 @@ def build(ink):
 
 
 def main():
-    for suffix, ink in (("", INK), ("-dark", INK_DARK)):
-        svg = build(ink)
-        out = Path(f".cache/zerv-lockup{suffix}.svg")
-        out.write_text(svg + "\n")
-        print(f"wrote {out} ({len(svg)} bytes)")
+    for size, drawing in DRAWINGS.items():
+        for mode, ink in (("", INK), ("-dark", INK_DARK)):
+            svg = build(ink, drawing)
+            out = Path(f".cache/zerv-lockup{size}{mode}.svg")
+            out.write_text(svg + "\n")
+            print(f"wrote {out} ({len(svg)} bytes)")
 
 
 if __name__ == "__main__":
