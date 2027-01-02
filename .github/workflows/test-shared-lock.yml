@@ -37,6 +37,8 @@ run-name: ${{ inputs.subject && format('test-shared-lock {0}', inputs.subject) |
 # was dispatch-only when the #297 poll rewrite shipped, and no test objected
 # to a change that broke a production caller within hours.
 #
+# Waits allow 30 minutes per runner they depend on; loops poll every 60s, as GITHUB_TOKEN gets about 1,000 requests an hour per repo.
+#
 # The queue state log lives on a throwaway bed branch, deleted per run.
 # Safe to cancel: reset (first job) and the always() summary cleanup cancel
 # leftover dispatched runs and delete every test-owned ref.
@@ -206,12 +208,9 @@ jobs:
             key_prefix: test/
             key_owner: t2-owner
             job_name: t2-lock
-            # t2 waits for t2-release, a separate runner job; hosted-runner
-            # queue delays of 10+ min were observed (2026-10-07), so the wait
-            # must cover queue time, not just the 20s sleep. Costs nothing on
-            # the happy path (lock is acquired the moment release lands).
-            wait_for_lock_timeout_in_sec: 900
-            wait_for_lock_poll_interval_in_sec: 5
+            # must cover the runner wait of t2-release, not just its 20s sleep
+            wait_for_lock_timeout_in_sec: 2400
+            wait_for_lock_poll_interval_in_sec: 20
 
     t2-assert:
         name: t2-assert
@@ -305,7 +304,7 @@ jobs:
         if: ${{ inputs.subject == '' }}
         needs: [t1-seed, t3-seed, t6-seed, seed-qd]
         runs-on: ubuntu-latest
-        timeout-minutes: 30
+        timeout-minutes: 55
         env:
             GH_TOKEN: ${{ github.token }}
         steps:
@@ -353,21 +352,19 @@ jobs:
                   done
 
                   declare -A CONC
-                  for _ in $(seq 1 60); do
+                  for _ in $(seq 1 40); do
+                      RUNS=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/shared-lock.yml/runs?event=workflow_dispatch&per_page=100") || RUNS='{}'
                       PENDING=0
                       for item in "${CASES[@]}"; do
                           IFS='|' read -r name scratch timeout poll key owner <<< "$item"
                           [ -n "${CONC[$name]:-}" ] && continue
                           [ -z "${RID[$name]:-}" ] && continue
-                          st=$(gh run view "${RID[$name]}" --repo "$GITHUB_REPOSITORY" --json status -q .status)
-                          if [ "$st" = "completed" ]; then
-                              CONC[$name]=$(gh run view "${RID[$name]}" --repo "$GITHUB_REPOSITORY" --json conclusion -q .conclusion)
-                          else
-                              PENDING=1
-                          fi
+                          CONC[$name]=$(jq -r --argjson id "${RID[$name]}" \
+                              '.workflow_runs[]? | select(.id == $id and .status == "completed") | .conclusion' <<< "$RUNS")
+                          [ -n "${CONC[$name]}" ] || PENDING=1
                       done
                       [ "$PENDING" -eq 0 ] && break
-                      sleep 10
+                      sleep 60
                   done
 
                   for item in "${CASES[@]}"; do
@@ -400,7 +397,7 @@ jobs:
         if: ${{ inputs.subject == '' }}
         needs: [u1-seed, u2-seed, u3-seed]
         runs-on: ubuntu-latest
-        timeout-minutes: 30
+        timeout-minutes: 55
         env:
             GH_TOKEN: ${{ github.token }}
         steps:
@@ -443,21 +440,19 @@ jobs:
                   done
 
                   declare -A CONC
-                  for _ in $(seq 1 60); do
+                  for _ in $(seq 1 40); do
+                      RUNS=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/shared-unlock.yml/runs?event=workflow_dispatch&per_page=100") || RUNS='{}'
                       PENDING=0
                       for item in "${CASES[@]}"; do
                           IFS='|' read -r name scratch key owner mismatch expected <<< "$item"
                           [ -n "${CONC[$name]:-}" ] && continue
                           [ -z "${RID[$name]:-}" ] && continue
-                          st=$(gh run view "${RID[$name]}" --repo "$GITHUB_REPOSITORY" --json status -q .status)
-                          if [ "$st" = "completed" ]; then
-                              CONC[$name]=$(gh run view "${RID[$name]}" --repo "$GITHUB_REPOSITORY" --json conclusion -q .conclusion)
-                          else
-                              PENDING=1
-                          fi
+                          CONC[$name]=$(jq -r --argjson id "${RID[$name]}" \
+                              '.workflow_runs[]? | select(.id == $id and .status == "completed") | .conclusion' <<< "$RUNS")
+                          [ -n "${CONC[$name]}" ] || PENDING=1
                       done
                       [ "$PENDING" -eq 0 ] && break
-                      sleep 10
+                      sleep 60
                   done
 
                   LOCK_PRESENT() {
@@ -507,7 +502,7 @@ jobs:
         if: ${{ inputs.subject == '' }}
         needs: [xref-seed]
         runs-on: ubuntu-latest
-        timeout-minutes: 30
+        timeout-minutes: 55
         env:
             GH_TOKEN: ${{ github.token }}
         steps:
@@ -550,21 +545,19 @@ jobs:
                   done
 
                   declare -A CONC
-                  for _ in $(seq 1 60); do
+                  for _ in $(seq 1 40); do
+                      RUNS=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/shared-lock.yml/runs?event=workflow_dispatch&per_page=100") || RUNS='{}'
                       PENDING=0
                       for item in "${CASES[@]}"; do
                           IFS='|' read -r name scratch owner <<< "$item"
                           [ -n "${CONC[$name]:-}" ] && continue
                           [ -z "${RID[$name]:-}" ] && continue
-                          st=$(gh run view "${RID[$name]}" --repo "$GITHUB_REPOSITORY" --json status -q .status)
-                          if [ "$st" = "completed" ]; then
-                              CONC[$name]=$(gh run view "${RID[$name]}" --repo "$GITHUB_REPOSITORY" --json conclusion -q .conclusion)
-                          else
-                              PENDING=1
-                          fi
+                          CONC[$name]=$(jq -r --argjson id "${RID[$name]}" \
+                              '.workflow_runs[]? | select(.id == $id and .status == "completed") | .conclusion' <<< "$RUNS")
+                          [ -n "${CONC[$name]}" ] || PENDING=1
                       done
                       [ "$PENDING" -eq 0 ] && break
-                      sleep 10
+                      sleep 60
                   done
 
                   CONC_A="${CONC[xa]:-missing}"
@@ -904,7 +897,7 @@ jobs:
         needs: [qC1]
         if: ${{ inputs.subject == '' }}
         runs-on: ubuntu-latest
-        timeout-minutes: 10
+        timeout-minutes: 75
         env:
             GH_TOKEN: ${{ github.token }}
         steps:
@@ -936,12 +929,12 @@ jobs:
                   # Rendezvous: wait for c2's start marker so the two windows
                   # genuinely overlap no matter how far apart the scheduler
                   # starts the two job chains (observed skew: 16s).
-                  for _ in $(seq 1 60); do
+                  for _ in $(seq 1 65); do
                       OTHER=$(gh api -H "Accept: application/vnd.github.raw" \
                           "repos/${GITHUB_REPOSITORY}/contents/${STATE}?ref=${STATE_BRANCH}" 2>/dev/null \
                           | grep -c "^start:c2\$" || true)
                       [ "${OTHER:-0}" -ge 1 ] && break
-                      sleep 2
+                      sleep 60
                   done
                   sleep 5
                   append_log "end:c1"
@@ -978,7 +971,7 @@ jobs:
         needs: [qC2]
         if: ${{ inputs.subject == '' }}
         runs-on: ubuntu-latest
-        timeout-minutes: 10
+        timeout-minutes: 75
         env:
             GH_TOKEN: ${{ github.token }}
         steps:
@@ -1008,12 +1001,12 @@ jobs:
                   }
                   append_log "start:c2"
                   # Rendezvous with c1 (see qC1-critical).
-                  for _ in $(seq 1 60); do
+                  for _ in $(seq 1 65); do
                       OTHER=$(gh api -H "Accept: application/vnd.github.raw" \
                           "repos/${GITHUB_REPOSITORY}/contents/${STATE}?ref=${STATE_BRANCH}" 2>/dev/null \
                           | grep -c "^start:c1\$" || true)
                       [ "${OTHER:-0}" -ge 1 ] && break
-                      sleep 2
+                      sleep 60
                   done
                   sleep 5
                   append_log "end:c2"
@@ -1060,7 +1053,7 @@ jobs:
         if: ${{ inputs.subject == '' }}
         needs: bed-setup
         runs-on: ubuntu-latest
-        timeout-minutes: 30
+        timeout-minutes: 255
         env:
             GH_TOKEN: ${{ github.token }}
         steps:
@@ -1104,12 +1097,13 @@ jobs:
                   : "${SINCE:?bed-setup did not publish its start time}"
                   declare -A LASTTRY
                   RUNS="[]"
-                  DEADLINE=$((SECONDS + 900))
+                  # 240 minutes: the subjects run in turn, and each of their jobs may wait for a runner.
+                  DEADLINE=$((SECONDS + 14400))
                   while [ "$SECONDS" -lt "$DEADLINE" ]; do
                       # A failed listing must not read as "no runs", or every
                       # in-flight subject would be dispatched again.
                       if ! LISTED=$(bed_runs); then
-                          sleep 20
+                          sleep 60
                           continue
                       fi
                       RUNS=$LISTED
@@ -1117,9 +1111,12 @@ jobs:
                       MISSING=""
                       for N in 1 2 3; do
                           case "$(subject_status "$RUNS" "$N")" in
-                              # A failed run is reported below, not retried: it
-                              # can be a real lock failure.
-                              success | failed) ;;
+                              success) ;;
+                              # A failed run can be a real lock failure: stop and report it below, never retry.
+                              failed)
+                                  SETTLED=1
+                                  break
+                                  ;;
                               active) SETTLED=0 ;;
                               cancelled)
                                   SETTLED=0
@@ -1143,7 +1140,7 @@ jobs:
                               sleep 5
                           done
                       fi
-                      sleep 20
+                      sleep 60
                   done
                   echo "--- case A subject runs ---"
                   printf '%s' "$RUNS" | jq -r '.[] | select(.displayTitle | startswith("test-shared-lock a")) | "\(.displayTitle) \(.databaseId) \(.status) \(.conclusion)"'
@@ -1280,8 +1277,8 @@ jobs:
             key_prefix: test/
             key_owner: qa1
             job_name: qa1-lock
-            wait_for_lock_timeout_in_sec: 300
-            wait_for_lock_poll_interval_in_sec: 5
+            wait_for_lock_timeout_in_sec: 3900
+            wait_for_lock_poll_interval_in_sec: 20
 
     qa1-critical:
         name: qa1-critical
@@ -1343,8 +1340,8 @@ jobs:
             key_prefix: test/
             key_owner: qa2
             job_name: qa2-lock
-            wait_for_lock_timeout_in_sec: 300
-            wait_for_lock_poll_interval_in_sec: 5
+            wait_for_lock_timeout_in_sec: 3900
+            wait_for_lock_poll_interval_in_sec: 20
 
     qa2-critical:
         name: qa2-critical
@@ -1406,8 +1403,8 @@ jobs:
             key_prefix: test/
             key_owner: qa3
             job_name: qa3-lock
-            wait_for_lock_timeout_in_sec: 300
-            wait_for_lock_poll_interval_in_sec: 5
+            wait_for_lock_timeout_in_sec: 3900
+            wait_for_lock_poll_interval_in_sec: 20
 
     qa3-critical:
         name: qa3-critical
@@ -1464,7 +1461,7 @@ jobs:
         permissions:
             contents: write # create and delete the lock branches of the tests
         if: ${{ inputs.subject == '' }}
-        needs: [expected-fails, t2-assert, t5-assert, assert-a, assert-c, assert-d]
+        needs: [expected-fails, xref-contention, t2-assert, t5-assert, assert-a, assert-c, assert-d]
         runs-on: ubuntu-latest
         timeout-minutes: 10
         env:
@@ -1510,8 +1507,8 @@ jobs:
             key_owner: t7-owner
             job_name: t7-lock
             # Same queue-delay reasoning as t2-lock above.
-            wait_for_lock_timeout_in_sec: 900
-            wait_for_lock_poll_interval_in_sec: 5
+            wait_for_lock_timeout_in_sec: 2400
+            wait_for_lock_poll_interval_in_sec: 20
 
     t7-assert:
         name: t7-assert

@@ -19,7 +19,9 @@ Before a release (a PR or a merge to `main`), use `verify-zerv` instead: it veri
 
 ```bash
 TAG="v$VER"
-gh run list --commit "$(git rev-parse HEAD)" --json workflowName,conclusion   # cd + security green
+git fetch -q origin tag "$TAG" &&
+  COMMIT="$(git rev-list -n 1 "$TAG")" &&
+  gh run list --commit "$COMMIT" --json workflowName,conclusion   # cd + security green
 gh release view "$TAG" -R wislertt/zerv --json isDraft,assets -q '"draft: \(.isDraft)", .assets[].name'
 curl -s https://pypi.org/pypi/zerv-version/json | python3 -c "
 import json,sys
