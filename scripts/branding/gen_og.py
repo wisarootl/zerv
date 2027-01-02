@@ -1,18 +1,23 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["fonttools==4.69.1", "pillow==13.0.0", "resvg-py==0.6.0"]
+# ///
 """Generate OG social card: brand surface bg, lockup, Sora tagline.
 
-Run: uv run python3 gen_og.py  (SVG build)
-then rsvg-convert + magick for the PNG render (no cairo dependency).
+Run: uv run gen_og.py
 """
 
 import re
-import subprocess
+from io import BytesIO
 from pathlib import Path
 
+import resvg_py  # ty: ignore[import-not-found]  # deptry: ignore[DEP001]
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
-from gen_wordmark import load
+from gen_wordmark import load  # ty: ignore[import-not-found]
+from PIL import Image  # ty: ignore[import-not-found]  # deptry: ignore[DEP001]
 
 CACHE = Path(".cache")
 
@@ -116,18 +121,9 @@ def build(font, mode):
 
 
 def render(svg, name):
-    big = CACHE / f"{name}.ss.png"
     out = CACHE / name
-    subprocess.run(
-        ["rsvg-convert", "-w", str(W * SS), "-h", str(H * SS), "-o", str(big)],
-        input=svg.encode(),
-        check=True,
-    )
-    subprocess.run(
-        ["magick", str(big), "-resize", f"{W}x{H}", "-filter", "LANCZOS", str(out)],
-        check=True,
-    )
-    big.unlink()
+    big = resvg_py.svg_to_bytes(svg_string=svg, width=W * SS, height=H * SS)
+    Image.open(BytesIO(big)).resize((W, H), Image.Resampling.LANCZOS).save(out)
     print(f"wrote {out} ({W}x{H}, {out.stat().st_size // 1024}K)")
 
 

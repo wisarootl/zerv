@@ -2,29 +2,29 @@
 
 Tooling that generates the brand assets (mark, wordmark, lockup, favicons, OG card). Design decisions — colors, mark geometry, tagline, constants — live in [`BRAND.md`](./BRAND.md). Outputs are committed to `docs/site/img/brand/`. Regenerate only when a design constant changes, then copy the files over.
 
-The mark is generated: [`gen_mark.py`](./gen_mark.py) is a parametric edge model and the single source of truth for the mark's geometry. Its output, `.cache/zerv-mark.svg`, is what every other generator reads; the committed copy lives at `docs/site/img/brand/zerv-mark.svg`.
+[`gen_mark.py`](./gen_mark.py) is the single source of truth for the mark's geometry. It writes the big mark, `.cache/zerv-mark.svg`, and the small icons' drawings, `.cache/mark-*.svg`. The other generators read those files. Only `zerv-mark.svg` is committed, at `docs/site/img/brand/zerv-mark.svg`.
 
 ## Files
 
-| File              | Produces                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------ |
-| `gen_mark.py`     | `zerv-mark.svg` (parametric mark; stdlib only)                                                               |
-| `gen_wordmark.py` | `zerv-wordmark.svg`, `zerv-wordmark-dark.svg`                                                                |
-| `gen_lockup.py`   | `zerv-lockup.svg`, `zerv-lockup-dark.svg` (reads the seed mark)                                              |
-| `gen_favicons.py` | `favicon.ico` + `favicon-{16,24,32,48}.png`, `apple-touch-icon.png` (dark square), `zerv-mark-{256,512}.png` |
-| `gen_og.py`       | `og-card-light.png`, `og-card-dark.png` (1200×630, brand surfaces + lockup + Sora tagline)                   |
+| File              | Produces                                                                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `gen_mark.py`     | `zerv-mark.svg` and the small icons' drawings (stdlib only)                                                                            |
+| `gen_wordmark.py` | `zerv-wordmark.svg`, `zerv-wordmark-dark.svg`                                                                                          |
+| `gen_lockup.py`   | `zerv-lockup.svg`, `zerv-lockup-dark.svg` (reads the seed mark)                                                                        |
+| `gen_favicons.py` | `favicon.ico` (16, 24, 32, 48), `favicon-{16,24,32,48,64,96,128}.png`, `apple-touch-icon.png` (dark square), `zerv-mark-{256,512}.png` |
+| `gen_og.py`       | `og-card-light.png`, `og-card-dark.png` (1200×630, brand surfaces + lockup + Sora tagline)                                             |
 
 ## Regenerate
 
-Run from this directory. Python deps are pulled on the fly by `uv`; PNG rendering uses system `rsvg-convert` + `magick` (`brew install librsvg imagemagick`, or an `alpine:3.22` container with `rsvg-convert` and `imagemagick`, which gives the same pixels).
+Run from this directory. `uv` pulls the Python packages on the fly. `gen_favicons.py` and `gen_og.py` name theirs at the top of the file, with the renderer (`resvg-py`) pinned so the PNGs come out the same each time.
 
 ```bash
 cd scripts/branding
 python3 gen_mark.py
 uv run python3 gen_wordmark.py
 uv run python3 gen_lockup.py
-python3 gen_favicons.py
-uv run python3 gen_og.py
+uv run gen_favicons.py
+uv run gen_og.py
 cp .cache/zerv-*.svg .cache/zerv-mark-*.png .cache/favicon* \
   .cache/apple-touch-icon.png .cache/og-card-*.png ../../docs/site/img/brand/
 ```
