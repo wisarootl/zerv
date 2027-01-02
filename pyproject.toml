@@ -7,7 +7,7 @@ classifiers = ["Private :: Do Not Upload"]
 
 [dependency-groups]
 dev = [
-  "bakefile==0.0.162", # Skip lib extras to avoid circular dependency (lib includes zerv-version)
+  "bakefile==0.0.165b2.post6", # Skip lib extras to avoid circular dependency (lib includes zerv-version)
   "deptry>=0.24.0",
   "fonttools>=4.5.0",
   "keyring>=25.7.0", # bakefile[lib]
@@ -61,8 +61,8 @@ select = [
 # TODO(2027-01): recheck ziglang PyPI for restored Windows wheels and remove this constraint.
 constraint-dependencies = ["ziglang<0.17"]
 exclude-newer = "1 day"
-# TODO(2027-01-03): remove, bakefile 0.0.162 is over a day old by then
-exclude-newer-package = { bakefile = "2027-01-01T16:50:00Z" }
+# TODO(2027-01-04): remove, bakefile 0.0.165b2.post6 is over a day old by then
+exclude-newer-package = { bakefile = "2027-01-02T11:11:48Z" }
 package = false
 
 [[tool.uv.index]]
